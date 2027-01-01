@@ -8,6 +8,8 @@ on:
       version: { type: string, required: true }
 env:
   KAVRO_VERSION: ${{ inputs.version }}  # empty outside a release: the versions in the code are used
+  # Mirrors sometimes stall: give up on a connection after 10 seconds and try again.
+  APT: sudo apt-get -o Acquire::http::Timeout=10 -o Acquire::https::Timeout=10 -o Acquire::Retries=5
 permissions:
   contents: read
 jobs:
@@ -16,13 +18,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -yq python3-pil python3-cryptography xvfb xclip imagemagick desktop-file-utils
+      - run: $APT update -q && $APT install -yq python3-pil python3-cryptography xvfb xclip imagemagick desktop-file-utils
       - run: python3 -W ignore -m unittest discover -s linux/tests
         shell: bash
       - run: linux/packaging/build-deb.sh
       - name: Install it and open the panel
         run: |
-          sudo apt-get install -yq ./dist/*.deb
+          $APT install -yq ./dist/*.deb
           desktop-file-validate /usr/share/applications/app.kavro.*.desktop
           cat > smoke.sh <<'EOF'
           kavro --background & sleep 5
@@ -43,9 +45,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends python3-pil xvfb imagemagick gnome-shell gnome-session-bin gnome-shell-extension-appindicator yaru-theme-gtk yaru-theme-gnome-shell yaru-theme-icon xterm x11-utils xdotool wmctrl dbus-x11
-      - run: linux/packaging/build-deb.sh && sudo apt-get install -yq --no-install-recommends ./dist/*.deb
+          $APT update -q
+          $APT install -yq --no-install-recommends python3-pil xvfb imagemagick gnome-shell gnome-session-bin gnome-shell-extension-appindicator yaru-theme-gtk yaru-theme-gnome-shell yaru-theme-icon xterm x11-utils xdotool wmctrl dbus-x11
+      - run: linux/packaging/build-deb.sh && $APT install -yq --no-install-recommends ./dist/*.deb
       - name: Notch and panel on a real GNOME desktop
         run: timeout 200 bash linux/tests/desktop.sh
       - uses: actions/upload-artifact@v4
@@ -80,8 +82,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: snap-amd64, path: dist }
       - run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends xvfb imagemagick gnome-shell gnome-session-bin gnome-shell-extension-appindicator yaru-theme-gtk yaru-theme-gnome-shell yaru-theme-icon xterm x11-utils xdotool wmctrl dbus-user-session python3-cryptography xclip
+          $APT update -q
+          $APT install -yq --no-install-recommends xvfb imagemagick gnome-shell gnome-session-bin gnome-shell-extension-appindicator yaru-theme-gtk yaru-theme-gnome-shell yaru-theme-icon xterm x11-utils xdotool wmctrl dbus-user-session python3-cryptography xclip
       - name: The sandboxed app on a real GNOME desktop
         run: timeout 600 bash linux/tests/snap.sh dist/kavro_amd64.snap
       - uses: actions/upload-artifact@v4
@@ -114,7 +116,7 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/zipalign -p 4 $(find apk -name '*.apk') test.apk
           $BT/apksigner sign --ks test.jks --ks-pass pass:throwaway test.apk
-      - run: sudo apt-get update -q && sudo apt-get install -yq python3-cryptography
+      - run: $APT update -q && $APT install -yq python3-cryptography
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

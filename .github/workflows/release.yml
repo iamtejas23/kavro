@@ -1,5 +1,6 @@
 # Builds, tests, signs and publishes both apps under one version.
-# The signing key lives in the "release" environment: KAVRO_KEYSTORE (base64) and KAVRO_KEY_PASSWORD.
+# The "release" environment holds the signing key, KAVRO_KEYSTORE (base64) and KAVRO_KEY_PASSWORD, and optionally
+# SNAPCRAFT_STORE_CREDENTIALS, which turns on the upload to Ubuntu's App Center.
 name: Release
 on:
   push:
@@ -88,3 +89,21 @@ jobs:
         run: |
           gh release create "v$V" out/kavro.deb out/kavro.apk --target "$GITHUB_SHA" --title "Kavro $V" --latest --generate-notes \
             --notes "\`kavro.deb\` is for Ubuntu 24.04, \`kavro.apk\` is for Android 10 or newer. You need both."
+
+  app-center:
+    needs: [version, build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - if: env.SNAPCRAFT_STORE_CREDENTIALS == ''
+        run: echo "::notice::No Snap Store credentials, so the App Center was skipped"
+      - if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        uses: actions/download-artifact@v4
+        with: { pattern: snap-a*, path: snaps, merge-multiple: true }
+      - if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        run: |
+          sudo snap install snapcraft --classic
+          r=0; for s in snaps/*.snap; do snapcraft upload --release=stable "$s" || r=1; done; exit $r
