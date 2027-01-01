@@ -11,6 +11,10 @@ val signing = Properties().apply {
     rootProject.file("signing/keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
+// A release sets KAVRO_VERSION. 1.2.3 becomes version code 10203, so a newer version always installs over an older one.
+val kavroVersion = System.getenv("KAVRO_VERSION")?.takeIf { it.isNotBlank() } ?: "0.4.0"
+val kavroCode = kavroVersion.split(".").map { it.toInt() }.let { (a, b, c) -> a * 10000 + b * 100 + c }
+
 android {
     namespace = "app.kavro"
     compileSdk = 36
@@ -18,8 +22,8 @@ android {
         applicationId = "app.kavro"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.4.0"
+        versionCode = kavroCode
+        versionName = kavroVersion
     }
     signingConfigs {
         if (signing.isNotEmpty()) create("release") {

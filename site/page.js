@@ -164,3 +164,16 @@ $$('.button',end).forEach(b=>{for(const[on,off]of[['pointerenter','pointerleave'
 
 /* on an Android phone, its own download comes first */
 if(/Android/.test(navigator.userAgent))$$('.buttons').forEach(b=>{const[linux,android]=b.children;b.prepend(android);android.lastChild.textContent='Download for Android';linux.lastChild.textContent='Linux'});
+
+/* versions, dates, sizes and links come from GitHub Releases; without an answer the buttons still lead to the latest files */
+(async()=>{
+  const got=await fetch('https://api.github.com/repos/iamtejas23/kavro/releases?per_page=6',{headers:{Accept:'application/vnd.github+json'}});if(!got.ok)return;
+  const all=(await got.json()).filter(r=>!r.draft&&!r.prerelease).map(r=>({v:r.tag_name.replace(/^v/,''),url:r.html_url,day:new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),file:n=>r.assets.find(a=>a.name==n)})).filter(r=>r.file('kavro.deb')&&r.file('kavro.apk'));
+  if(!all.length)return;
+  const size=n=>n<1e6?Math.round(n/1e3)+' KB':(n/1e6).toFixed(1)+' MB',[now]=all;
+  $('#latest').textContent=`Version ${now.v}, ${now.day}. `;
+  for(const f of['kavro.deb','kavro.apk']){const a=now.file(f);$(`[data-size="${f}"]`).textContent=size(a.size);$$(`.buttons [href$="${f}"]`).forEach(b=>{b.href=a.browser_download_url;b.title=`Kavro ${now.v}, ${size(a.size)}`})}
+  const link=(r,f,name)=>make('a',{href:r.file(f).browser_download_url,ariaLabel:`Kavro ${r.v} for ${name}`},make('span',{textContent:name}),make('small',{textContent:size(r.file(f).size)}));
+  $('#releases').replaceChildren(...all.map((r,i)=>make('div',{className:'release'},make('a',{href:r.url,className:'v'},make('b',{textContent:r.v}),make('small',{textContent:i?r.day:r.day+' · Latest'})),link(r,'kavro.deb','Linux'),link(r,'kavro.apk','Android'))),
+    make('p',{},make('a',{className:'text',href:'https://github.com/iamtejas23/kavro/releases',textContent:'All releases on GitHub'})));
+})().catch(()=>{});

@@ -1,7 +1,13 @@
 name: Build
 on:
   push:
+    branches: ["**"]  # release.yml runs this for a release
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version: { type: string, required: true }
+env:
+  KAVRO_VERSION: ${{ inputs.version }}  # empty outside a release: the versions in the code are used
 permissions:
   contents: read
 jobs:
@@ -53,7 +59,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21, cache: gradle }
-      # Unsigned on purpose: the release key never leaves the developer's computer.
+      # Unsigned on purpose: only the publish job in release.yml can read the release key.
       - run: cd android && ./gradlew --no-daemon :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with: { name: android-unsigned, path: android/app/build/outputs/apk/release/*.apk }

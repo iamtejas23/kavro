@@ -81,3 +81,11 @@ section.try p{max-width:27ch}
 @media(max-width:760px){.screen{height:560px}.buttons .button:nth-child(2):last-child{grid-column:1/-1}.facts dl{grid-template-columns:auto auto}.panel .tabs button{padding:0 9px;font-size:13px}.end p{max-width:30ch;margin-inline:auto}}
 @media(hover:none){.mouse{display:none}}@media(hover:hover){.finger{display:none}}
 .film .phone{z-index:7}.small .scr .match{place-content:start center;padding-top:64px}.small .desk .jelly .tabs button{padding:0 8px;font-size:12.5px}
+
+/* versions */
+header nav{display:flex;gap:26px}a.text{text-decoration:underline;text-underline-offset:3px}
+.release{display:flex;align-items:center;gap:10px;padding:16px 0;border-bottom:1px solid var(--line)}.release .v{flex:1}.release b{font-size:19px;letter-spacing:-.01em}.release small{display:block;color:var(--soft);font-size:14px}
+.release a:not(.v){display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:99px;height:44px;padding:0 18px;font-size:15px;font-weight:500;transition:background .15s}.release a:not(.v):hover{background:#2a2a2a}.release a.v:hover b{text-decoration:underline;text-underline-offset:3px}
+.release:first-child a:not(.v){background:var(--mint);color:#000}.release:first-child a:not(.v) small{color:#00391d}.release:first-child a:not(.v):hover{background:#3fe08d}
+#releases>p{margin-top:20px;font-size:15px}
+@media(max-width:480px){.release{gap:8px}.release a:not(.v){padding:0 14px}.release a:not(.v) small{display:none}}

@@ -1,0 +1,90 @@
+# Builds, tests, signs and publishes both apps under one version.
+# The signing key lives in the "release" environment: KAVRO_KEYSTORE (base64) and KAVRO_KEY_PASSWORD.
+name: Release
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, such as 0.5.0
+        required: true
+      dry_run:
+        description: Build and test only, publish nothing
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: release
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    environment: release
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        env:
+          ASKED: ${{ inputs.version || github.ref_name }}
+          DRY: ${{ inputs.dry_run }}
+          HAS_KEY: ${{ secrets.KAVRO_KEYSTORE != '' && secrets.KAVRO_KEY_PASSWORD != '' }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          V=${ASKED#v}
+          [[ $V =~ ^(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]] || { echo "::error::$V is not a version such as 0.5.0"; exit 1; }
+          if [ "$DRY" != true ]; then
+            [ "$HAS_KEY" = true ] || { echo "::error::The release environment has no signing key yet"; exit 1; }
+            LAST=$(gh release list --exclude-drafts --json tagName,isLatest -q '.[]|select(.isLatest)|.tagName')
+            LAST=${LAST#v}
+            [ "$V" != "$LAST" ] && [ "$(printf '%s\n' "$LAST" "$V" | sort -V | tail -1)" = "$V" ] || { echo "::error::$V is not newer than $LAST"; exit 1; }
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    needs: [version, build]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    env:
+      V: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: linux-app }
+      - uses: actions/download-artifact@v4
+        with: { name: android-unsigned, path: android-app }
+      - name: Sign the APK
+        env:
+          KEYSTORE: ${{ secrets.KAVRO_KEYSTORE }}
+          PASSWORD: ${{ secrets.KAVRO_KEY_PASSWORD }}
+        run: |
+          trap 'rm -rf android/signing' EXIT
+          umask 077; mkdir -p android/signing out
+          base64 -d <<< "$KEYSTORE" > android/signing/kavro.jks
+          echo "password=$PASSWORD" > android/signing/keystore.properties
+          android/sign.sh "$(find android-app -name '*.apk')" out/kavro.apk
+          cp "$(find linux-app -name '*.deb')" out/kavro.deb
+          chmod 644 out/*
+      - name: Check both files
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/[0-9]* | sort -V | tail -1)
+          # Any other key would make phones refuse the update.
+          "$BT/apksigner" verify --print-certs out/kavro.apk | grep -q b29d466ece44c739f83d8188a91e4d2808566bd6ec957f74ce41b8f85316f990
+          "$BT/aapt2" dump badging out/kavro.apk | grep -q "versionName='$V'"
+          [ "$(dpkg-deb -f out/kavro.deb Version)" = "$V" ]
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$V" out/kavro.deb out/kavro.apk --target "$GITHUB_SHA" --title "Kavro $V" --latest --generate-notes \
+            --notes "\`kavro.deb\` is for Ubuntu 24.04, \`kavro.apk\` is for Android 10 or newer. You need both."

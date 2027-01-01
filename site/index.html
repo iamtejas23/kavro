@@ -6,13 +6,13 @@
 <link rel="icon" href="icon.png"><link rel="preload" href="figtree.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="kit.css"><link rel="stylesheet" href="page.css"></head>
 <body>
 <div id="page-notch" class="jelly"></div>
-<header><a class="brand" href="#top"><i><b class="cat mascot"></b></i>Kavro</a><a class="get" href="https://github.com/iamtejas23/kavro">GitHub</a></header>
+<header><a class="brand" href="#top"><i><b class="cat mascot"></b></i>Kavro</a><nav><a class="get" href="#versions">Versions</a><a class="get" href="https://github.com/iamtejas23/kavro">GitHub</a></nav></header>
 <main id="top">
 <section class="open">
   <h1>Your phone,<br>in your top bar</h1>
   <p>Clipboard, texts, notifications and photos from your Android, on your Linux desktop. Over your own <span class="keep">Wi-Fi.</span></p>
   <div class="buttons"><a class="button" href="https://github.com/iamtejas23/kavro/releases/latest/download/kavro.deb"><svg aria-hidden="true"><use href="#laptop"/></svg><span>Download for Linux</span></a><a class="button" href="https://github.com/iamtejas23/kavro/releases/latest/download/kavro.apk"><svg aria-hidden="true"><use href="#mobile"/></svg><span>Android</span></a></div>
-  <p class="needs">Ubuntu 24.04 (.deb) and Android 10 or newer (.apk). Free and open source.</p>
+  <p class="needs"><span id="latest"></span>Ubuntu 24.04 and Android 10 or newer. Free and open source.</p>
   <div id="hero" role="img" aria-label="A hotel address is sent from an Android phone. A notch in the laptop's top bar says it was copied, then opens into a panel with the address on top."></div>
 </section>
 <section class="try"><p class="mouse">This page has one too. Move your mouse to the top centre of the window, then click.</p><p class="finger">This page has one too. Tap the button and watch the top of the screen.</p><button class="button" id="drop">Open the notch</button></section>
@@ -30,7 +30,8 @@
 <section class="mid"><h2>Pair them once</h2><p>Scan a code, or compare six digits. After that they find each other whenever both are on your Wi-Fi.</p>
   <div id="pair" class="night" role="img" aria-label="A laptop and a phone show the same six digits. Both are confirmed, the cat wakes up and the city lights come on."></div></section>
 <section class="say"><h2>No server.<br>No account.</h2><p>Your phone and your computer talk straight to each other, encrypted. The phone accepts only the computer it was paired with. The clipboard history stays on your disk.</p></section>
-<section class="facts"><h2>Small things</h2><dl><div><dt>The Linux app</dt><dd>129 KB</dd></div><div><dt>The Android app</dt><dd>2.3 MB</dd></div><div><dt>Accounts to create</dt><dd>0</dd></div></dl></section>
+<section class="facts"><h2>Small things</h2><dl><div><dt>The Linux app</dt><dd data-size="kavro.deb">129 KB</dd></div><div><dt>The Android app</dt><dd data-size="kavro.apk">2.3 MB</dd></div><div><dt>Accounts to create</dt><dd>0</dd></div></dl></section>
+<section class="ask" id="versions"><h2>Versions</h2><div id="releases"><p>All versions are on <a class="text" href="https://github.com/iamtejas23/kavro/releases">GitHub Releases</a>.</p></div></section>
 <section class="ask"><h2>Questions</h2><div>
 <details><summary>Which Linux does it need?</summary><p>Ubuntu 24.04 with GNOME. It is tested on X11. On Wayland it runs through XWayland, which hasn't been tested yet.</p></details>
 <details><summary>Which phones work?</summary><p>Android 10 and newer. There is no iPhone version.</p></details>

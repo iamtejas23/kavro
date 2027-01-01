@@ -2,12 +2,13 @@
 # Builds dist/kavro_<version>_all.deb. Needs only dpkg-deb and python3-pil.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-VERSION=$(sed -n 's/__version__ = "\(.*\)"/\1/p' linux/kavro/__init__.py)
+VERSION=${KAVRO_VERSION:-$(sed -n 's/__version__ = "\(.*\)"/\1/p' linux/kavro/__init__.py)}
 ROOT=$(mktemp -d)
 trap 'rm -rf "$ROOT"' EXIT
 chmod 755 "$ROOT"
 install -d "$ROOT"/{DEBIAN,usr/bin,usr/lib/kavro/kavro/assets,usr/share/applications,usr/share/doc/kavro}
 install -m644 linux/kavro/*.py linux/kavro/style.css "$ROOT/usr/lib/kavro/kavro/"
+echo "__version__ = \"$VERSION\"" > "$ROOT/usr/lib/kavro/kavro/__init__.py"
 install -m644 linux/kavro/assets/* "$ROOT/usr/lib/kavro/kavro/assets/"
 install -m644 brand/Figtree-OFL.txt "$ROOT/usr/share/doc/kavro/"
 cat > "$ROOT/usr/bin/kavro" <<'EOF'

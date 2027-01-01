@@ -160,7 +160,7 @@ The wire format is described in [docs/PROTOCOL.md](docs/PROTOCOL.md).
 | [`docs/`](docs) | The protocol, and the scripts behind every picture on this page |
 | [`tests/`](tests) | Drives the real phone app against the real Linux code |
 
-GitHub Actions builds both apps on every push. The APK comes out unsigned; sign it with your own key using `android/sign.sh`.
+GitHub Actions builds and tests both apps on every push. The APK comes out unsigned; sign it with your own key using `android/sign.sh`.
 
 ```bash
 python3 -m unittest discover -s linux/tests   # connection and security
@@ -169,6 +169,10 @@ cd android && ./gradlew :app:assembleRelease  # unsigned APK
 ```
 
 Every push also opens the notch and panel on a real GNOME desktop, and runs the phone app on a virtual Android 15 phone: pairing, clipboard, SMS, notifications, files, photos, trackpad, Disallow, reconnecting and media.
+
+### Releases
+
+Run the [Release workflow](https://github.com/iamtejas23/kavro/actions/workflows/release.yml) with a version such as `0.5.0`, or push a tag such as `v0.5.0`. It builds both apps with that version, runs every test, signs the APK and publishes a [release](https://github.com/iamtejas23/kavro/releases). The [landing page](https://iamtejas23.github.io/kavro/#versions) reads its versions and links from there.
 
 The screenshots use demo data. Nobody in them is real.
 
