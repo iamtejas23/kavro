@@ -32,6 +32,8 @@ class Display:
         x.XFlush.argtypes = [C.c_void_p]
         x.XSync.argtypes = [C.c_void_p, C.c_int]
         x.XQueryPointer.argtypes = [C.c_void_p, C.c_ulong] + [C.c_void_p] * 7
+        x.XFree.argtypes = [C.c_void_p]
+        x.XGetWindowProperty.argtypes = [C.c_void_p, C.c_ulong, C.c_ulong, C.c_long, C.c_long, C.c_int, C.c_ulong] + [C.c_void_p] * 5
         x.XChangeProperty.argtypes = [C.c_void_p, C.c_ulong, C.c_ulong, C.c_ulong, C.c_int, C.c_int, C.c_void_p, C.c_int]
         self.ext = _lib("Xext", "libXext.so.6")
         self.ext.XShapeCombineRectangles.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_int, C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int]
@@ -65,6 +67,21 @@ class Display:
         with self.lock:
             self.x.XQueryPointer(self.d, self.root, *(C.byref(v) for v in (root, child, rx, ry, wx, wy, mask)))
         return rx.value, ry.value, bool(mask.value & 0x700)  # any mouse button held
+
+    def _longs(self, xid, name):
+        kind, size, count, rest, data = C.c_ulong(), C.c_int(), C.c_ulong(), C.c_ulong(), C.POINTER(C.c_ulong)()
+        if self.x.XGetWindowProperty(self.d, xid, self.atom(name), 0, 64, 0, 0,
+                                     *(C.byref(v) for v in (kind, size, count, rest, data))) or not data:
+            return []
+        out = data[:count.value] if size.value == 32 else []
+        self.x.XFree(data)
+        return out
+
+    def fullscreen(self):
+        """Is the window in use covering the whole screen?"""
+        with self.lock:
+            active = self._longs(self.root, "_NET_ACTIVE_WINDOW")
+            return bool(active and active[0]) and self.atom("_NET_WM_STATE_FULLSCREEN") in self._longs(active[0], "_NET_WM_STATE")
 
     def clickable(self, xid, x, y, w, h, scale):
         rect = (C.c_short * 4)(*(int(n * scale) for n in (x, y, w, h)))  # XRectangle; the sizes are small and positive

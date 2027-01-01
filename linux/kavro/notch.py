@@ -39,7 +39,7 @@ class Notch(Gtk.Window):
         drop.connect("drop", self._dropped)
         self.body.add_controller(drop)
         self.connect("close-request", lambda *_: True)
-        GLib.timeout_add(90, self._watch)
+        GLib.timeout_add(40, self._watch)
         self.connect("map", lambda *_: GLib.timeout_add(30, self.place))
         self.get_display().get_monitors().connect("items-changed", lambda *_: GLib.timeout_add(500, self.place))
 
@@ -70,6 +70,8 @@ class Notch(Gtk.Window):
         room = 70 if self.near else 30  # leaving takes a little more than arriving, so it never flickers
         inside = abs(px / k - x) < NOTCH_W / 2 + room and y - 40 <= py / k < y + NOTCH_H + room
         now = time.monotonic()
+        if inside and not self.near and self.app.xdisplay.fullscreen():
+            inside = False  # leave films and games alone
         if inside:
             self.left = now
         if inside != self.near and (inside or now - self.left > .3):
@@ -110,7 +112,7 @@ class Notch(Gtk.Window):
 
     def say(self, text, seconds=2.4):
         """Widen, show a line, and shrink back."""
-        if not self.get_mapped():
+        if not self.get_mapped() or self.app.xdisplay.fullscreen():
             return
         if self.timer:
             GLib.source_remove(self.timer)

@@ -35,13 +35,16 @@ xdotool mousemove 700 $((TOP+10)); sleep .7; shot 4-hover
 xdotool click 1; for i in 1 2 3 4 5 6; do shot 5-open-$i; done; sleep 1; shot 6-open
 ok "click opens the panel with focus" "[ \"\$(xdotool getactivewindow getwindowname)\" = Kavro ]"
 xdotool type hig; sleep .6; shot 7-typed
-xdotool mousemove 1000 700 click 1; sleep .15; shot 8-closing; sleep 1.2; shot 9-closed
-ok "clicking away closes it" "! xdotool search --onlyvisible --name '^Kavro$' >/dev/null"
+xdotool mousemove 1010 300 click 1; sleep 1
+ok "clicking another window closes it" "! xdotool search --onlyvisible --name '^Kavro$' >/dev/null"
+xdotool mousemove 700 $((TOP+10)); sleep .8; xdotool click 1; sleep 1.5
+xdotool mousemove 1100 740 mousedown 1; sleep .09; xdotool mouseup 1; sleep .15; shot 8-closing; sleep 1.2; shot 9-closed
+ok "clicking bare desktop closes it" "! xdotool search --onlyvisible --name '^Kavro$' >/dev/null"
 ok "and nothing is left behind" "! dark"
 touch /tmp/say; sleep 2; shot 10-says
 xdotool mousemove 480 $((TOP+40)) click 1; sleep .8
 ok "clear area beside the notch does not open it" "! xdotool search --onlyvisible --name '^Kavro$' >/dev/null"
-W=$(xdotool search --class xterm | tail -1); xdotool windowactivate $W; sleep .5; wmctrl -r :ACTIVE: -b add,fullscreen; sleep 1; xdotool mousemove 700 $((TOP+10)); sleep 1; shot 11-fullscreen
+W=$(xdotool search --class xterm | tail -1); xdotool windowactivate $W; sleep .5; wmctrl -r :ACTIVE: -b add,fullscreen; sleep 1; xdotool mousemove 700 $((TOP+10)); sleep 1; shot 11-fullscreen; ok "stays away from fullscreen apps" "! dark"
 wmctrl -r :ACTIVE: -b remove,fullscreen; sleep 1
 grep -E "Traceback|Error|CRITICAL" $SHOTS/kavro.log
 ok "no errors in the log" "! grep -v GDBus.Error $SHOTS/kavro.log | grep -qE 'Traceback|Error:'"
