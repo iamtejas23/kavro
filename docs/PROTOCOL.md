@@ -28,7 +28,7 @@ Because the computer commits before seeing the phone's nonce, someone in the mid
 | both | `url {url}` | Open a link |
 | both | `ring {on}` | Make the other device findable |
 | both | `ping` | Every 15 s; silent for 45 s means gone |
-| phone | `state`, `notif`, `notif_gone`, `sms_threads`, `sms_msgs`, `sms_new`, `sms_result`, `photos`, `pmedia` | Phone state |
+| phone | `state`, `notif`, `notif_gone`, `sms_threads`, `sms_msgs`, `sms_new`, `sms_changed`, `sms_result`, `photos`, `pmedia` | Phone state |
 | phone | `cmedia {cmd}`, `input {…}`, `lock` | Control the computer |
 | computer | `sms_list`, `sms_open`, `sms_send`, `notif_dismiss`, `notif_reply`, `photos_list`, `photo_get`, `pmedia {cmd}` | Requests |
 | computer | `cmedia {title,artist,playing}` | What the computer is playing |

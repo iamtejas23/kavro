@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.database.ContentObserver
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -26,6 +27,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.MediaStore
+import android.provider.Telephony
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.flow.update
 import org.json.JSONObject
@@ -52,6 +54,17 @@ class LinkService : Service() {
     private val network = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(n: Network) { wake.release() }
     }
+    /** The SMS app saves messages on its own schedule; this says when the list has really changed. */
+    private val smsWatch = object : ContentObserver(main) {
+        private val tell = Runnable { Hub.send("sms_changed") }
+        override fun onChange(self: Boolean) { main.removeCallbacks(tell); main.postDelayed(tell, 400) }
+    }
+    private var watchingSms = false
+    private fun watchSms() {
+        if (watchingSms || !Access.sms(this)) return
+        watchingSms = runCatching { contentResolver.registerContentObserver(Telephony.Sms.CONTENT_URI, true, smsWatch) }.isSuccess
+    }
+
     private val batteryWatch = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / i.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
@@ -91,6 +104,7 @@ class LinkService : Service() {
         ring(false)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
         unregisterReceiver(batteryWatch)
+        contentResolver.unregisterContentObserver(smsWatch)
         super.onDestroy()
     }
 
@@ -158,6 +172,7 @@ class LinkService : Service() {
     }
 
     private fun sendState() {
+        watchSms()
         Hub.send(JSONObject(battery.toString()).put("t", "state").put("caps", JSONObject()
             .put("sms", Access.sms(this)).put("notif", Access.notifications(this)).put("photos", Access.photos(this))))
     }

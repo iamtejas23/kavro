@@ -869,11 +869,15 @@ class App(Adw.Application):
             self.messages = m["msgs"]
             self.panel.refresh()
 
-    def on_sms_new(self, m):
-        self.request({"t": "sms_list"})
+    def on_sms_changed(self, m):
+        if self.panel.page in ("sms", "chat"):
+            self.request({"t": "sms_list"})
         c = self.panel.conversation
         if self.panel.page == "chat" and c:
             self.request({"t": "sms_open", "thread": c["id"], "addr": c["addr"]})
+
+    def on_sms_new(self, m):
+        self.on_sms_changed(m)
         # Android 15 hides one-time codes from notification listeners, so those always come this way.
         code = find_otp(m["body"])
         if self.config["notifications"] and (code or not self.phone.get("caps", {}).get("notif")):

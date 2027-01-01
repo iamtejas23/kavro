@@ -117,8 +117,13 @@ def sms():
     adb("emu", "sms", "send", "5551234", "Your code is 482913")
     m = event("sms_new")
     assert "482913" in m["body"]
-    n.send({"t": "sms_list"})
-    t = event("sms_threads")["threads"][0]
+    for _ in range(4):  # the phone says when its SMS app has saved the message
+        event("sms_changed", timeout=30)
+        n.send({"t": "sms_list"})
+        threads = event("sms_threads")["threads"]
+        if threads:
+            break
+    t = threads[0]
     n.send({"t": "sms_open", "thread": t["id"], "addr": t["addr"]})
     assert "482913" in event("sms_msgs")["msgs"][-1]["body"]
     n.send({"t": "sms_send", "addr": "5551234", "thread": t["id"], "body": "Reply from Linux"})
