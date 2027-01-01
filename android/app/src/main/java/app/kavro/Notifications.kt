@@ -46,6 +46,14 @@ class Notifications : NotificationListenerService() {
         LinkService.refresh(this)
     }
 
+    /** The user changed their mind about sharing: fill the computer's list, or empty it. */
+    fun sharingChanged() {
+        if (Access.notifications(this)) return sendAll()
+        runCatching { activeNotifications.forEach { Hub.send("notif_gone", "key" to it.key) } }
+        lastMedia = ""
+        Hub.send("pmedia", "title" to null)
+    }
+
     fun sendAll() {
         runCatching { activeNotifications.sortedBy { it.postTime }.forEach { send(it, old = true) } }
         sendMedia(true)
@@ -55,6 +63,7 @@ class Notifications : NotificationListenerService() {
     override fun onNotificationRemoved(s: StatusBarNotification) = Hub.send("notif_gone", "key" to s.key)
 
     private fun send(s: StatusBarNotification, old: Boolean) {
+        if (!Access.notifications(this)) return
         val n = s.notification
         val call = n.category == Notification.CATEGORY_CALL
         if (s.packageName == packageName || n.flags and Notification.FLAG_GROUP_SUMMARY != 0 || (s.isOngoing && !call)) return
@@ -93,6 +102,7 @@ class Notifications : NotificationListenerService() {
     }
 
     private fun sendMedia(force: Boolean) {
+        if (!Access.notifications(this)) return
         val meta = controller?.metadata
         val m: JSONObject = json("pmedia", "title" to meta?.getString(MediaMetadata.METADATA_KEY_TITLE),
             "artist" to (meta?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""), "playing" to (controller?.playbackState?.state == PlaybackState.STATE_PLAYING))

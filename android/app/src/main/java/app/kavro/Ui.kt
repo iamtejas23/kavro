@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -72,11 +74,11 @@ fun Card(m: Modifier = Modifier, pad: Dp = 18.dp, content: @Composable ColumnSco
     Column(m.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Raised).padding(pad), content = content)
 
 @Composable
-fun Pill(text: String, m: Modifier = Modifier, go: Boolean = false, icon: ImageVector? = null, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+fun Pill(text: String, m: Modifier = Modifier, go: Boolean = false, icon: ImageVector? = null, danger: Boolean = false, enabled: Boolean = true, label: String? = null, onClick: () -> Unit) {
     val bg = animateColorAsState(if (!enabled) Line.copy(alpha = .6f) else if (go) Green else Line, label = "pill")
     val fg = if (!enabled) Muted else if (go) Ink else if (danger) Pink else Cream
     Row(
-        m.clip(CircleShape).background(bg.value).clickable(enabled, role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp),
+        m.clip(CircleShape).background(bg.value).clickable(enabled, role = Role.Button, onClick = onClick).semantics { label?.let { contentDescription = it } }.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp),
         Arrangement.Center, Alignment.CenterVertically,
     ) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp), fg); Spacer(Modifier.width(9.dp)) }

@@ -11,9 +11,6 @@
 @define-color accent_color #0cce6b;
 
 window.kavro { background: none; color: @cream; font-family: "Figtree"; font-size: 14px; }
-.panel { background-color: @ink; border-radius: 0 0 28px 28px; margin: 0 28px 36px 28px;
-         box-shadow: 0 10px 28px alpha(black, .45); }
-.panel.drop { box-shadow: inset 0 0 0 2px @green, 0 10px 28px alpha(black, .45); }
 .muted { color: @muted; }
 .small { font-size: 12.5px; }
 .title { font-weight: 700; font-size: 16px; }
@@ -60,7 +57,7 @@ flowboxchild:hover { box-shadow: 0 0 0 2px @green; }
 .bubble { background: @raised; border-radius: 18px 18px 18px 6px; padding: 8px 14px; }
 .bubble.me { background: @green; color: @ink; border-radius: 18px 18px 6px 18px; }
 
-.media { background: @raised; border-radius: 20px; padding: 8px 8px 8px 16px; margin: 0 14px 14px 14px; }
+.media { background: @raised; border-radius: 32px; padding: 9px 12px 9px 24px; margin: 0 14px 16px 14px; }
 .qr { background: white; border-radius: 20px; padding: 14px; }
 .setting { padding: 12px 14px; }
 switch { background: @line; }

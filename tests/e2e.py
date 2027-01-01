@@ -180,6 +180,29 @@ def trackpad():
     sh("input keyevent 4")
 
 
+def disallow():
+    sh("am start -n app.kavro/.MainActivity")
+    time.sleep(1)
+    sh("input swipe 500 1900 500 500")
+    for what, cap in (("Messages", "sms"), ("Photos", "photos"), ("Notifications", "notif")):
+        tap(f"Disallow {what}")
+        event("state", lambda m: m["caps"][cap] is False)
+    shot("8-disallowed")
+    while not q.empty():
+        q.get()
+    n.send({"t": "sms_list"})
+    n.send({"t": "photos_list"})
+    adb("emu", "sms", "send", "5551234", "private")
+    sh("cmd notification post -t Secret kavrotest2 hidden")
+    time.sleep(5)
+    leaked = {m["t"] for m in list(q.queue)} & {"sms_threads", "sms_new", "sms_changed", "photos", "notif"}
+    assert not leaked, leaked
+    for what, cap in (("Messages", "sms"), ("Photos", "photos"), ("Notifications", "notif")):
+        tap(f"Allow {what}")
+        event("state", lambda m: m["caps"][cap] is True)
+    sh("input swipe 500 500 500 1900")
+
+
 def reconnect():
     n.loop.call_soon_threadsafe(n.peer.close)
     event("_down")
@@ -213,7 +236,7 @@ print(sh("cmd wifi status").splitlines()[:3], flush=True)
 check("pair by code", pair)
 if not failed:
     for name, fn in (("clipboard both ways", clip_from_phone), ("sms", sms), ("notifications", notifications), ("file to phone", file_to_phone),
-                     ("photos", photos), ("trackpad", trackpad), ("reconnect", reconnect), ("media", media_and_scroll)):
+                     ("photos", photos), ("trackpad", trackpad), ("disallow", disallow), ("reconnect", reconnect), ("media", media_and_scroll)):
         check(name, fn)
 (SHOTS / "logcat.txt").write_bytes(adb("logcat", "-d", "-s", "Kavro", "AndroidRuntime"))
 print("failed:", failed or "none")

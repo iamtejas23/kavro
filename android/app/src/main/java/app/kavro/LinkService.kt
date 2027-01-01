@@ -56,7 +56,7 @@ class LinkService : Service() {
     }
     /** The SMS app saves messages on its own schedule; this says when the list has really changed. */
     private val smsWatch = object : ContentObserver(main) {
-        private val tell = Runnable { Hub.send("sms_changed") }
+        private val tell = Runnable { if (Access.sms(this@LinkService)) Hub.send("sms_changed") }
         override fun onChange(self: Boolean) { main.removeCallbacks(tell); main.postDelayed(tell, 400) }
     }
     private var watchingSms = false
@@ -195,14 +195,14 @@ class LinkService : Service() {
             "cmedia" -> Hub.ui.update {
                 it.copy(media = if (m.isNull("title")) null else Media(m.getString("title"), m.optString("artist"), m.optBoolean("playing")))
             }
-            "pmedia" -> Notifications.instance?.media(m.getString("cmd"))
-            "notif_dismiss" -> Notifications.instance?.dismiss(m.getString("key"))
-            "notif_reply" -> Notifications.instance?.reply(m.getString("key"), m.getString("text"))
+            "pmedia" -> if (Access.notifications(this)) Notifications.instance?.media(m.getString("cmd"))
+            "notif_dismiss" -> if (Access.notifications(this)) Notifications.instance?.dismiss(m.getString("key"))
+            "notif_reply" -> if (Access.notifications(this)) Notifications.instance?.reply(m.getString("key"), m.getString("text"))
             "sms_list" -> work.execute { if (Access.sms(this)) safely { Sms.threads(this) } else sendState() }
             "sms_open" -> work.execute { if (Access.sms(this)) safely { Sms.messages(this, m.getLong("thread"), m.getString("addr")) } }
             "sms_send" -> work.execute { Sms.send(this, m.getString("addr"), m.getString("body")) }
             "photos_list" -> work.execute { if (Access.photos(this)) safely { Photos.list(this) } else sendState() }
-            "photo_get" -> Hub.sendFile(Photos.uri(m.getLong("id")), "photo")
+            "photo_get" -> if (Access.photos(this)) Hub.sendFile(Photos.uri(m.getLong("id")), "photo")
         }
     }
 

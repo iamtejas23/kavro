@@ -33,9 +33,15 @@ object Access {
     }
 
     fun has(c: Context, p: String) = ContextCompat.checkSelfPermission(c, p) == PERMISSION_GRANTED
-    fun sms(c: Context) = has(c, READ_SMS) && has(c, SEND_SMS)
-    fun photos(c: Context) = PHOTOS.any { has(c, it) }
-    fun notifications(c: Context) = c.packageName in NotificationManagerCompat.getEnabledListenerPackages(c)
+
+    /** What Android permits is one thing; what the user wants shared is another. Both must say yes. */
+    fun sms(c: Context) = Hub.store.shares("sms") && smsGranted(c)
+    fun photos(c: Context) = Hub.store.shares("photos") && photosGranted(c)
+    fun notifications(c: Context) = Hub.store.shares("notifications") && listenerGranted(c)
+
+    fun smsGranted(c: Context) = has(c, READ_SMS) && has(c, SEND_SMS)
+    fun photosGranted(c: Context) = PHOTOS.any { has(c, it) }
+    fun listenerGranted(c: Context) = c.packageName in NotificationManagerCompat.getEnabledListenerPackages(c)
     fun awake(c: Context) = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
 }
 
@@ -107,6 +113,7 @@ class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(i)?.filterNotNull() ?: return
         val addr = parts.firstOrNull()?.displayOriginatingAddress ?: return
+        if (!Access.sms(c)) return
         val pending = goAsync()
         // The SMS app writes the message to the shared store a moment after this broadcast.
         Thread {

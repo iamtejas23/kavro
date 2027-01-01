@@ -62,6 +62,8 @@ class Store(context: Context) {
         .putString("hosts", c.hosts.joinToString(",")).putInt("port", c.port).putString("token", token).apply()
 
     fun rememberHosts(hosts: List<String>) = p.edit().putString("hosts", hosts.distinct().take(6).joinToString(",")).apply()
+    fun shares(what: String) = p.getBoolean("share_$what", true)
+    fun share(what: String, on: Boolean) = p.edit().putBoolean("share_$what", on).apply()
     fun forget() = p.edit().remove("fp").remove("token").remove("name").remove("hosts").apply()
 }
 

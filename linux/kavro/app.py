@@ -21,6 +21,7 @@ from gi.repository import Adw, Gdk, GdkX11, Gio, GLib, Gtk, Pango  # noqa: E402
 from . import __version__, desktop  # noqa: E402
 from .net import PORT, Net  # noqa: E402
 from .qrcodegen import QrCode  # noqa: E402
+from .sheet import BELOW, SIDE, Sheet  # noqa: E402
 from .store import Config, History  # noqa: E402
 from .x11 import Display, RemoteInput  # noqa: E402
 
@@ -109,7 +110,7 @@ class Panel(Gtk.ApplicationWindow):
         self.app = app
         self.open = self.was_active = self.busy = False
         self.conversation = None
-        self.set_default_size(WIDTH + 56, HEIGHT + 36)
+        self.set_default_size(WIDTH + 2 * SIDE, HEIGHT + BELOW)
 
         self.status = label("", "device")
         self.ring_btn = icon_button("find-location-symbolic", "Ring phone", app.ring_phone)
@@ -118,7 +119,8 @@ class Panel(Gtk.ApplicationWindow):
         self.pin_btn.set_active(app.config["pinned_open"])
         self.back_btn = icon_button("go-previous-symbolic", "Back", self.back)
         self.gear_btn = icon_button("emblem-system-symbolic", "Settings", lambda: self.show_page("settings"))
-        header = box(self.back_btn, self.status, self.ring_btn, self.file_btn, self.pin_btn, self.gear_btn, gap=2,
+        self.face = Gtk.Image(pixel_size=30, margin_end=8)
+        header = box(self.face, self.back_btn, self.status, self.ring_btn, self.file_btn, self.pin_btn, self.gear_btn, gap=2,
                      margin_top=12, margin_start=24, margin_end=16)
         self.status.set_hexpand(True)
 
@@ -171,20 +173,17 @@ class Panel(Gtk.ApplicationWindow):
 
         body = box(header, self.top, self.progress, self.stack, self.media, v=True, gap=0)
         self.toasts = Adw.ToastOverlay(child=body)
-        self.sheet = box(self.toasts, css=["panel"], overflow=Gtk.Overflow.HIDDEN)
-        self.toasts.set_hexpand(True)
-        self.sheet.set_size_request(WIDTH + 56, HEIGHT + 36)  # the CSS margin leaves room for the shadow
-        self.revealer = Gtk.Revealer(child=self.sheet, transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN,
-                                     transition_duration=240, valign=Gtk.Align.START, halign=Gtk.Align.CENTER)
-        self.revealer.connect("notify::child-revealed", self._revealed)
-        self.set_child(self.revealer)
+        self.toasts.set_overflow(Gtk.Overflow.HIDDEN)
+        self.sheet = Sheet(self.toasts, WIDTH, HEIGHT)
+        self.sheet.connect("closed", self._revealed)
+        self.set_child(self.sheet)
 
         keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         keys.connect("key-pressed", self._key)
         self.add_controller(keys)
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        drop.connect("enter", lambda *_: self.sheet.add_css_class("drop") or Gdk.DragAction.COPY)
-        drop.connect("leave", lambda *_: self.sheet.remove_css_class("drop"))
+        drop.connect("enter", lambda *_: self.sheet.set_dropping(True) or Gdk.DragAction.COPY)
+        drop.connect("leave", lambda *_: self.sheet.set_dropping(False))
         drop.connect("drop", self._dropped)
         self.add_controller(drop)
         self.connect("notify::is-active", self._focus_changed)
@@ -214,18 +213,18 @@ class Panel(Gtk.ApplicationWindow):
             display = self.get_display()
             mon = display.get_primary_monitor() or display.get_monitors().get_item(0)
             geo, area, k = mon.get_geometry(), mon.get_workarea(), self.get_scale_factor()
-            self.app.xdisplay.place(surface.get_xid(), (geo.x + (geo.width - WIDTH - 56) // 2) * k, area.y * k)
-        self.revealer.set_reveal_child(True)
+            self.app.xdisplay.place(surface.get_xid(), (geo.x + (geo.width - WIDTH) // 2 - SIDE) * k, area.y * k)
+        self.sheet.open()
         if self.page in dict(self.TABS):
             self.search.grab_focus()
         return False
 
     def hide_panel(self):
         self.open = False
-        self.revealer.set_reveal_child(False)
+        self.sheet.close()
 
     def _revealed(self, *_):
-        if not self.open and not self.revealer.get_child_revealed():
+        if not self.open:
             self.set_visible(False)
             self.search.set_text("")
             if self.page != "clips":
@@ -259,7 +258,7 @@ class Panel(Gtk.ApplicationWindow):
         return False
 
     def _dropped(self, _, files, x, y):
-        self.sheet.remove_css_class("drop")
+        self.sheet.set_dropping(False)
         self.app.send_files([f.get_path() for f in files.get_files()])
         return True
 
@@ -299,6 +298,7 @@ class Panel(Gtk.ApplicationWindow):
             self.tab_buttons[page].set_active(True)
         self.top.set_visible(tab)
         self.back_btn.set_visible(not tab)
+        self.face.set_visible(tab)
         for b in (self.ring_btn, self.file_btn, self.pin_btn, self.gear_btn):
             b.set_visible(tab)
         self.stack.set_visible_child_name(page)
@@ -331,6 +331,7 @@ class Panel(Gtk.ApplicationWindow):
         else:
             text = f"{name} is away" if name else "No phone yet"
         self.status.set_label(text)
+        self.face.set_from_paintable(a.cats["head" if a.phone_name or not name else "head-away"])
         for b in (self.ring_btn, self.file_btn):
             b.set_sensitive(bool(a.phone_name))
         m = a.phone_playing
@@ -603,6 +604,7 @@ class App(Adw.Application):
         display = Gdk.Display.get_default()
         Gtk.StyleContext.add_provider_for_display(display, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.cats = {m: Gdk.Texture.new_from_filename(str(ASSETS / f"cat-{m}.png")) for m in ("awake", "asleep", "happy")}
+        self.cats |= {k: Gdk.Texture.new_from_filename(str(ASSETS / f)) for k, f in (("head", "tray.png"), ("head-away", "tray-away.png"))}
         try:
             self.xdisplay = Display()
         except OSError:
@@ -828,6 +830,17 @@ class App(Adw.Application):
 
     def on_state(self, m):
         self.phone = m
+        caps = m.get("caps", {})
+        if not caps.get("sms", True):  # the user turned it off on the phone, so keep nothing here either
+            self.threads, self.messages = [], []
+            if self.panel.page == "chat":
+                self.panel.show_page("sms")
+        if not caps.get("photos", True):
+            self.photos = []
+        if not caps.get("notif", True):
+            self.notifs.clear()
+        if self.panel.page in ("sms", "photos") and caps.get(self.panel.page):
+            self.request({"t": "sms_list" if self.panel.page == "sms" else "photos_list"})
         self.panel.refresh() if self.panel.page in ("sms", "notifs", "photos") else self.panel.update_header()
 
     def on_pmedia(self, m):

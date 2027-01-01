@@ -145,14 +145,29 @@ private fun Permissions(tick: Int) {
     }
     LaunchedEffect(Unit) { if (Build.VERSION.SDK_INT >= 33 && !Access.has(c, android.Manifest.permission.POST_NOTIFICATIONS)) ask.launch(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS)) }
     val state = remember(tick, n) { listOf(Access.notifications(c), Access.sms(c), Access.photos(c), Access.awake(c)) }
+    fun share(what: String, on: Boolean) {
+        Hub.store.share(what, on); n++
+        LinkService.refresh(c)
+        if (what == "notifications") Notifications.instance?.sharingChanged()
+    }
     Card(pad = 8.dp) {
-        PermissionRow("Notifications", "See and answer them on your computer", state[0]) { c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-        PermissionRow("Messages", "Read and send texts from your computer", state[1]) { ask.launch(Access.SMS) }
-        PermissionRow("Photos", "Browse recent photos from your computer", state[2]) { ask.launch(Access.PHOTOS) }
-        PermissionRow("Stay connected", "Keep the link while your phone sleeps", state[3]) {
+        PermissionRow("Notifications", "See and answer them on your computer", state[0], { share("notifications", false) }) {
+            share("notifications", true)
+            if (!Access.listenerGranted(c)) c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        PermissionRow("Messages", "Read and send texts from your computer", state[1], { share("sms", false) }) {
+            share("sms", true)
+            if (!Access.smsGranted(c)) ask.launch(Access.SMS)
+        }
+        PermissionRow("Photos", "Browse recent photos from your computer", state[2], { share("photos", false) }) {
+            share("photos", true)
+            if (!Access.photosGranted(c)) ask.launch(Access.PHOTOS)
+        }
+        // Only Android can change this one, so both buttons open its own screen.
+        PermissionRow("Stay connected", "Keep the link while your phone sleeps", state[3], { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) {
             c.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${c.packageName}")))
         }
-        if (Build.VERSION.SDK_INT >= 33 && !(state[0] && state[1])) Column(Modifier.padding(12.dp, 6.dp, 12.dp, 12.dp)) {
+        if (Build.VERSION.SDK_INT >= 33 && !(Access.listenerGranted(c) && Access.smsGranted(c))) Column(Modifier.padding(12.dp, 6.dp, 12.dp, 12.dp)) {
             Note("Says restricted setting? Open app info, tap the three dots, then Allow restricted settings.")
             TextButton(appInfo, contentPadding = PaddingValues(0.dp)) { Text("Open app info", color = Teal, fontWeight = FontWeight.SemiBold) }
         }
@@ -160,8 +175,15 @@ private fun Permissions(tick: Int) {
 }
 
 @Composable
-private fun PermissionRow(title: String, sub: String, on: Boolean, onAllow: () -> Unit) =
+private fun PermissionRow(title: String, sub: String, on: Boolean, onDisallow: () -> Unit, onAllow: () -> Unit) =
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) { Heading(title); Note(sub) }
-        if (on) Icon(Icons.Rounded.Check, "Allowed", Modifier.padding(end = 16.dp).size(24.dp), Green) else Pill("Allow", onClick = onAllow)
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Heading(title)
+                if (on) Icon(Icons.Rounded.Check, "Allowed", Modifier.size(18.dp), Green)
+            }
+            Note(sub)
+        }
+        if (on) Pill("Disallow", danger = true, label = "Disallow $title", onClick = onDisallow)
+        else Pill("Allow", go = true, label = "Allow $title", onClick = onAllow)
     }
