@@ -1,0 +1,22 @@
+name: Screenshots
+on:
+  workflow_dispatch:
+  push:
+    paths: [docs/tools/**, .github/workflows/screenshots.yml]
+permissions:
+  contents: read
+jobs:
+  shoot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { mode: [stills, film] } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends python3-pil xvfb imagemagick gnome-shell gnome-session-bin adwaita-icon-theme yaru-theme-gtk yaru-theme-gnome-shell yaru-theme-icon x11-utils xdotool xclip dbus-x11 ffmpeg fonts-ubuntu
+      - run: linux/packaging/build-deb.sh && sudo apt-get install -yq --no-install-recommends ./dist/*.deb
+      - run: timeout 200 bash docs/tools/shoot.sh ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.mode }}", path: shots }

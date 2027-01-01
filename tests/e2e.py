@@ -82,7 +82,11 @@ def check(name, fn):
 
 def pair():
     sh("am start -n app.kavro/.MainActivity")
-    time.sleep(4)
+    for _ in range(30):
+        if find("Pair your computer"):
+            break
+        time.sleep(1)
+    time.sleep(1)
     shot("1-pair")
     n.set_pairing(True)
     sh("input swipe 500 1900 500 700")
