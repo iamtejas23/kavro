@@ -1,0 +1,80 @@
+name: kavro
+title: Kavro
+adopt-info: kavro
+summary: Your phone's clipboard, messages, files and photos on your desktop
+description: |
+  Kavro connects an Android phone to this computer over your own Wi-Fi.
+
+  Move the mouse to the top of the screen and a small notch drops down. Click it to:
+
+  - paste on one device what you copied on the other
+  - read and answer text messages, and copy one-time codes
+  - see phone notifications
+  - send files both ways and browse the phone's latest photos
+  - use the phone as a trackpad and keyboard
+
+  The link is encrypted and goes straight from device to device. There is no account and no server.
+
+  You also need the free Android app (Android 10 or newer): https://iamtejas23.github.io/kavro/
+
+  Two optional permissions:
+
+  - Let the phone find this computer again after its address changes: sudo snap connect kavro:avahi-control
+  - Let the phone lock this computer: sudo snap connect kavro:login-session-control
+license: MIT
+website: https://iamtejas23.github.io/kavro/
+source-code: https://github.com/iamtejas23/kavro
+issues: https://github.com/iamtejas23/kavro/issues
+contact: https://github.com/iamtejas23/kavro/issues
+icon: linux/kavro/assets/kavro.png
+base: core24
+grade: stable
+confinement: strict
+compression: lzo
+platforms:
+  amd64:
+  arm64:
+
+slots:
+  app-name:
+    interface: dbus
+    bus: session
+    name: app.kavro.Kavro
+
+apps:
+  kavro:
+    command: bin/kavro
+    desktop: usr/share/applications/kavro.desktop
+    autostart: app.kavro.Kavro.desktop
+    extensions: [gnome]
+    slots: [app-name]
+    plugs: [network, network-bind, home, avahi-control, login-session-control]
+    environment:
+      KAVRO_HOME: $SNAP_USER_COMMON
+
+parts:
+  kavro:
+    plugin: nil
+    source: linux
+    stage-packages: [python3-cryptography, xdg-user-dirs, gnome-settings-daemon-common]
+    override-build: |
+      craftctl default
+      D=$CRAFT_PART_INSTALL
+      install -d $D/bin $D/lib/kavro/kavro/assets $D/usr/share/applications
+      install -m644 kavro/*.py kavro/style.css $D/lib/kavro/kavro/
+      install -m644 kavro/assets/* $D/lib/kavro/kavro/assets/
+      install -m755 packaging/snap-launch.py $D/bin/kavro
+      install -m644 packaging/kavro.snap.desktop $D/usr/share/applications/kavro.desktop
+      # Only the schema behind the Super+C switch.
+      S=$D/usr/share/glib-2.0/schemas
+      find $S -type f ! -name 'org.gnome.settings-daemon.enums.xml' ! -name 'org.gnome.settings-daemon.plugins.media-keys.gschema.xml' -delete
+      glib-compile-schemas $S
+      craftctl set version=$(sed -n 's/__version__ = "\(.*\)"/\1/p' kavro/__init__.py)
+    prime:
+      - bin
+      - lib/kavro
+      - usr/bin/xdg-user-dir
+      - usr/lib/python3
+      - usr/share/applications/kavro.desktop
+      - usr/share/glib-2.0/schemas
+      - usr/share/doc/python3-c*

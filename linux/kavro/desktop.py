@@ -7,8 +7,11 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from .store import SNAP_HOME
+
 V = GLib.Variant
 ASSETS = Path(__file__).parent / "assets"
+DESKTOP_ID = "kavro_kavro" if SNAP_HOME else "app.kavro.Kavro"
 
 
 def call(bus, dest, path, iface, method, args=None, timeout=1500):
@@ -47,16 +50,19 @@ class Notifier:
         if fn:
             fn()
 
-    def show(self, title, body="", actions=(), key=None, app="Kavro", urgent=False):
+    def show(self, title, body="", actions=(), key=None, app="Kavro", urgent=False, sound=None):
         """actions: [(label, callback)]; a label of None is a click on the notification itself."""
         flat, fns = [], {}
         for i, (label, fn) in enumerate(actions):
             aid = "default" if label is None else f"a{i}"
             flat += [aid, label or "Open"]
             fns[aid] = fn
+        hints = {"desktop-entry": V("s", DESKTOP_ID), "urgency": V("y", 2 if urgent else 1)}
+        if sound:
+            hints["sound-name"] = V("s", sound)
         args = V("(susssasa{sv}i)", (app, self.by_key.get(key, 0), str(ASSETS / "kavro.png"), title,
                                      GLib.markup_escape_text(body), flat,
-                                     {"desktop-entry": V("s", "app.kavro.Kavro"), "urgency": V("y", 2 if urgent else 1)}, -1))
+                                     hints, -1))
 
         def done(bus, res):
             try:
@@ -147,6 +153,8 @@ MENU = """<node><interface name="com.canonical.dbusmenu">
 <method name="AboutToShow"><arg type="i" direction="in"/><arg type="b" direction="out"/></method>
 <signal name="LayoutUpdated"><arg type="u"/><arg type="i"/></signal></interface></node>"""
 
+MENU_PATH = "/com/canonical/dbusmenu"  # one of the few paths a snap may use
+
 
 class Tray:
     def __init__(self, on_activate, items):
@@ -154,7 +162,7 @@ class Tray:
         self.activate, self.items, self.away = on_activate, items, True
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
         for xml, path, method, prop in ((SNI, "/StatusNotifierItem", self._item_call, self._item_prop),
-                                        (MENU, "/Menu", self._menu_call, self._menu_prop)):
+                                        (MENU, MENU_PATH, self._menu_call, self._menu_prop)):
             self.bus.register_object(path, Gio.DBusNodeInfo.new_for_xml(xml).interfaces[0], method, prop, None)
         Gio.bus_watch_name_on_connection(self.bus, "org.kde.StatusNotifierWatcher", 0, self._register, None)
 
@@ -169,7 +177,7 @@ class Tray:
 
     def _item_prop(self, conn, sender, path, iface, name):
         return {"Category": V("s", "Communications"), "Id": V("s", "kavro"), "Title": V("s", "Kavro"),
-                "Status": V("s", "Active"), "ItemIsMenu": V("b", False), "Menu": V("o", "/Menu"),
+                "Status": V("s", "Active"), "ItemIsMenu": V("b", False), "Menu": V("o", MENU_PATH),
                 "IconName": V("s", str(ASSETS / ("tray-away.png" if self.away else "tray.png")))}[name]
 
     def _item_call(self, conn, sender, path, iface, method, params, inv):
@@ -247,13 +255,15 @@ class Autostart:
 
 
 def lock_screen():
-    subprocess.Popen(["loginctl", "lock-session"])
+    """False if the system refused, which a snap is until the user connects login-session-control."""
+    return subprocess.run(["loginctl", "lock-session"], timeout=5).returncode == 0
 
 
 def ring():
-    """Finds the computer: plays the alarm sound a few times."""
+    """Finds the computer: plays the alarm sound a few times. False if there is no player, as in the snap."""
     for player, f in (("paplay", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga"),
                       ("pw-play", "/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga")):
         if GLib.find_program_in_path(player) and os.path.exists(f):
             threading.Thread(target=lambda: [subprocess.run([player, f]) for _ in range(3)], daemon=True).start()
-            return
+            return True
+    return False

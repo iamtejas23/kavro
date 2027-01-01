@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from .store import DATA, identity
+from .store import DATA, SNAP_HOME, identity
 
 PORT = int(os.environ.get("KAVRO_PORT", 48321))
 CHUNK = 64 * 1024
@@ -27,7 +27,10 @@ def downloads_dir():
         base = subprocess.run(["xdg-user-dir", "DOWNLOAD"], capture_output=True, text=True, timeout=2).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         base = ""
-    d = Path(base or Path.home() / "Downloads") / "Kavro"
+    home = Path(os.environ.get("SNAP_REAL_HOME") or Path.home()) if SNAP_HOME else Path.home()
+    # Inside the snap, $HOME is a private folder nobody would look in.
+    lost = SNAP_HOME and Path(base).resolve().is_relative_to(home / "snap")
+    d = (home / "Downloads" if not base or lost or Path(base) == home else Path(base)) / "Kavro"
     d.mkdir(parents=True, exist_ok=True)
     return d
 

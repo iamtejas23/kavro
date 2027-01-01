@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Kavro
+Comment=Your phone's clipboard, messages, files and photos on your desktop
+Exec=kavro
+Icon=${SNAP}/meta/gui/icon.png
+Categories=Utility;Network;
+Keywords=phone;android;clipboard;sms;notifications;
+StartupNotify=false
+StartupWMClass=app.kavro.Kavro
+Actions=pair;
+
+[Desktop Action pair]
+Name=Pair a phone
+Exec=kavro pair

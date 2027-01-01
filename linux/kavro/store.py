@@ -9,8 +9,10 @@ import time
 import uuid
 from pathlib import Path
 
-CONF = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kavro"
-DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "kavro"
+# The snap sets KAVRO_HOME to a folder that stays put across updates.
+SNAP_HOME = os.environ.get("KAVRO_HOME")
+CONF = Path(SNAP_HOME, "config") if SNAP_HOME else Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kavro"
+DATA = Path(SNAP_HOME, "data") if SNAP_HOME else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "kavro"
 HISTORY_LIMIT = 200
 MAX_TEXT = 1_000_000
 

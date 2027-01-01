@@ -1,12 +1,16 @@
 #!/bin/bash
 # Runs the installed package on GNOME Shell inside a virtual screen and checks the notch. Meant for CI.
-mkdir -p shots; export HOME=$(mktemp -d) DISPLAY=:77 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=ubuntu:GNOME LIBGL_ALWAYS_SOFTWARE=1
+# With KAVRO_SNAP=1 it uses the real home and the user's own D-Bus session, because snaps work nowhere else.
+[ -n "$KAVRO_SNAP" ] || export HOME=$(mktemp -d) XDG_RUNTIME_DIR=
+mkdir -p shots; export DISPLAY=:77 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=ubuntu:GNOME LIBGL_ALWAYS_SOFTWARE=1
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
-export XDG_RUNTIME_DIR=$HOME/run SHOTS=$PWD/shots TESTS=$PWD/linux/tests; mkdir -m700 "$XDG_RUNTIME_DIR"
-mkdir -p ~/.config/kavro
+[ -n "$KAVRO_SNAP" ] || { export XDG_RUNTIME_DIR=$HOME/run; mkdir -m700 "$XDG_RUNTIME_DIR"; }
+export SHOTS=$PWD/shots TESTS=$PWD/linux/tests
+CONF=~/.config/kavro; [ -z "$KAVRO_SNAP" ] || CONF=~/snap/kavro/common/config
+mkdir -p $CONF
 python3 -c "
 import json,hashlib,os
-json.dump({'devices':{'test-phone':{'name':'Pixel 9','token':hashlib.sha256(b'demo').hexdigest(),'paired':1}}},open(os.path.expanduser('~/.config/kavro/config.json'),'w'))"
+json.dump({'devices':{'test-phone':{'name':'Pixel 9','token':hashlib.sha256(b'demo').hexdigest(),'paired':1}}},open('$CONF/config.json','w'))"
 Xvfb :77 -screen 0 1400x860x24 +extension GLX >/dev/null 2>&1 &
 sleep 1
 cat > ~/go.sh <<'EOF'
@@ -23,7 +27,7 @@ clear_now() { [ "$(import -window root -crop 540x70+430+$((TOP+1)) +repage -form
 fail=0; ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 shot() { import -window root "$SHOTS/$1.png"; }
 kavro --background >$SHOTS/kavro.log 2>&1 &
-sleep 5; PYTHONPATH=$TESTS python3 $TESTS/demo_phone.py & sleep 3; shot 1-hidden
+for i in $(seq 90); do ss -ltn | grep -q :48321 && break; sleep 1; done; sleep 4; PYTHONPATH=$TESTS python3 $TESTS/demo_phone.py & sleep 3; shot 1-hidden
 N=$(xdotool search --name "^Kavro notch$" | tail -1); eval $(xdotool getwindowgeometry --shell $N); echo "notch at $X,$Y"
 TOP=$(xprop -root _NET_WORKAREA | grep -oE "[0-9]+" | sed -n 2p)
 ok "notch is centred under the bar" "[ $X = 430 ] && [ $Y = $TOP ]"
@@ -49,6 +53,8 @@ W=$(xdotool search --class xterm | tail -1); xdotool windowactivate $W; sleep .5
 wmctrl -r :ACTIVE: -b remove,fullscreen; sleep 1
 grep -E "Traceback|Error|CRITICAL" $SHOTS/kavro.log
 ok "no errors in the log" "! grep -v GDBus.Error $SHOTS/kavro.log | grep -qE 'Traceback|Error:'"
+[ -z "$KAVRO_SNAP" ] || . $TESTS/snap-checks.sh
 exit $fail
 EOF
-dbus-run-session -- bash ~/go.sh </dev/null; r=$?; kill %1 2>/dev/null; exit $r
+RUN="dbus-run-session --"; [ -z "$KAVRO_SNAP" ] || RUN=
+$RUN bash ~/go.sh </dev/null; r=$?; kill %1 2>/dev/null; exit $r

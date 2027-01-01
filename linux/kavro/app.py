@@ -947,11 +947,17 @@ class App(Adw.Application):
         if m.get("on") is False:
             self.ringing = False
             return
-        desktop.ring()
-        self.notifier.show("Here I am", "Your phone is looking for this computer", urgent=True)
+        def show(sound=None):
+            self.notifier.show("Here I am", "Your phone is looking for this computer", key="ring", urgent=True, sound=sound)
+        if desktop.ring():
+            return show()
+        for s in range(3):  # let the desktop play it
+            GLib.timeout_add(1 + s * 2500, lambda: show("alarm-clock-elapsed"))
 
     def on_lock(self, m):
-        desktop.lock_screen()
+        if not desktop.lock_screen():
+            self.notifier.show("Could not lock this computer", "To allow it, run: sudo snap connect kavro:login-session-control"
+                               if desktop.SNAP_HOME else "The system refused the request")
 
     def on_input(self, m):
         if not self.config["remote_input"]:

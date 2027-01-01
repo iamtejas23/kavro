@@ -52,6 +52,42 @@ jobs:
         if: always()
         with: { name: desktop, path: shots }
 
+  snap:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - if: env.KAVRO_VERSION != ''
+        run: echo "__version__ = \"$KAVRO_VERSION\"" > linux/kavro/__init__.py
+      - uses: snapcore/action-build@v1
+        id: snap
+      - run: mkdir -p dist && mv "${{ steps.snap.outputs.snap }}" dist/kavro_${{ matrix.arch }}.snap && ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with: { name: "snap-${{ matrix.arch }}", path: dist/*.snap }
+
+  snap-test:
+    needs: snap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: snap-amd64, path: dist }
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends xvfb imagemagick gnome-shell gnome-session-bin gnome-shell-extension-appindicator yaru-theme-gtk yaru-theme-gnome-shell yaru-theme-icon xterm x11-utils xdotool wmctrl dbus-user-session python3-cryptography xclip
+      - name: The sandboxed app on a real GNOME desktop
+        run: timeout 600 bash linux/tests/snap.sh dist/kavro_amd64.snap
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: snap-desktop, path: shots }
+
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
