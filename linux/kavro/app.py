@@ -234,7 +234,16 @@ class Panel(Gtk.ApplicationWindow):
     def _focus_changed(self, *_):
         if self.is_active():
             self.was_active = True
-        elif self.was_active and self.open and not self.busy and self.page != "pair" and not self.app.config["pinned_open"]:
+        else:
+            self.left()
+
+    def clicked_at(self, dx, dy):
+        """Clicking bare desktop moves no focus, so the panel would not notice on its own."""
+        if abs(dx) > WIDTH / 2 or dy > self.sheet.h:
+            self.left()
+
+    def left(self):
+        if self.was_active and self.open and not self.busy and self.page != "pair" and not self.app.config["pinned_open"]:
             self.hide_panel()
 
     def _pin(self):

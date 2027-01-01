@@ -19,7 +19,7 @@ class Notch(Gtk.Window):
         self.slot = Gtk.Box(css_classes=["slot"], hexpand=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         self.text = Gtk.Label(css_classes=["said"], hexpand=True, visible=False, ellipsize=Pango.EllipsizeMode.END)
         self.dot = Gtk.Box(css_classes=["dot"], valign=Gtk.Align.CENTER)
-        row = Gtk.Box(spacing=8, margin_start=12, margin_end=14)
+        row = Gtk.Box(spacing=8, margin_start=26, margin_end=28)
         for w in (self.face, self.slot, self.text, self.dot):
             row.append(w)
         self.body = NotchBody(row)
@@ -64,7 +64,9 @@ class Notch(Gtk.Window):
         if not self.get_mapped():
             return True
         x, y, k = self.app.top_centre()
-        px, py = self.app.xdisplay.pointer()
+        px, py, pressed = self.app.xdisplay.pointer()
+        if pressed and py / k >= y:  # the top bar is left alone: the tray icon there toggles the panel itself
+            self.app.panel.clicked_at(px / k - x, py / k - y)
         room = 70 if self.near else 30  # leaving takes a little more than arriving, so it never flickers
         inside = abs(px / k - x) < NOTCH_W / 2 + room and y - 40 <= py / k < y + NOTCH_H + room
         now = time.monotonic()
@@ -94,8 +96,8 @@ class Notch(Gtk.Window):
     def _fit(self):
         grow = 10 if self.hover else 0
         if self.text.get_visible():
-            need = self.text.get_layout().get_pixel_size()[0] + 20 + 7 + 26 + 16 + 14
-            self.body.resize(max(NOTCH_W, min(NOTCH_WINDOW[0] - 40, need)) + grow, NOTCH_H + 8)
+            need = self.text.get_layout().get_pixel_size()[0] + 20 + 7 + 54 + 16 + 14
+            self.body.resize(max(NOTCH_W, min(NOTCH_WINDOW[0] - 110, need)) + grow, NOTCH_H + 8)
         elif not self.near:
             self.body.resize(NOTCH_W - 50, 0)
         else:

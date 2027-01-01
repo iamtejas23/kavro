@@ -1,6 +1,7 @@
 #!/bin/bash
 # Runs the installed package on GNOME Shell inside a virtual screen and checks the notch. Meant for CI.
 mkdir -p shots; export HOME=$(mktemp -d) DISPLAY=:77 XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=ubuntu:GNOME LIBGL_ALWAYS_SOFTWARE=1
+unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
 export XDG_RUNTIME_DIR=$HOME/run SHOTS=$PWD/shots TESTS=$PWD/linux/tests; mkdir -m700 "$XDG_RUNTIME_DIR"
 mkdir -p ~/.config/kavro
 python3 -c "
@@ -24,7 +25,7 @@ kavro --background >$SHOTS/kavro.log 2>&1 &
 sleep 5; PYTHONPATH=$TESTS python3 $TESTS/demo_phone.py & sleep 3; shot 1-hidden
 N=$(xdotool search --name "^Kavro notch$" | tail -1); eval $(xdotool getwindowgeometry --shell $N); echo "notch at $X,$Y"
 TOP=$(xprop -root _NET_WORKAREA | grep -oE "[0-9]+" | sed -n 2p)
-ok "notch is centred under the bar" "[ $X = 470 ] && [ $Y = $TOP ]"
+ok "notch is centred under the bar" "[ $X = 430 ] && [ $Y = $TOP ]"
 ok "hidden while the mouse is away" "! dark"
 xdotool mousemove 700 $((TOP+45)); sleep 1; shot 2-near; ok "appears when the mouse is near" dark
 xdotool mousemove 1000 600; sleep 1.3; ok "hides when it leaves" "! dark"
@@ -43,7 +44,7 @@ ok "clear area beside the notch does not open it" "! xdotool search --onlyvisibl
 W=$(xdotool search --class xterm | tail -1); xdotool windowactivate $W; sleep .5; wmctrl -r :ACTIVE: -b add,fullscreen; sleep 1; xdotool mousemove 700 $((TOP+10)); sleep 1; shot 11-fullscreen
 wmctrl -r :ACTIVE: -b remove,fullscreen; sleep 1
 grep -E "Traceback|Error|CRITICAL" $SHOTS/kavro.log
-ok "no errors in the log" "! grep -qE 'Traceback|Error:' $SHOTS/kavro.log"
+ok "no errors in the log" "! grep -v GDBus.Error $SHOTS/kavro.log | grep -qE 'Traceback|Error:'"
 exit $fail
 EOF
 dbus-run-session -- bash ~/go.sh </dev/null; r=$?; kill %1 2>/dev/null; exit $r

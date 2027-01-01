@@ -64,7 +64,7 @@ class Display:
         root, child, rx, ry, wx, wy, mask = C.c_ulong(), C.c_ulong(), C.c_int(), C.c_int(), C.c_int(), C.c_int(), C.c_uint()
         with self.lock:
             self.x.XQueryPointer(self.d, self.root, *(C.byref(v) for v in (root, child, rx, ry, wx, wy, mask)))
-        return rx.value, ry.value
+        return rx.value, ry.value, bool(mask.value & 0x700)  # any mouse button held
 
     def clickable(self, xid, x, y, w, h, scale):
         rect = (C.c_short * 4)(*(int(n * scale) for n in (x, y, w, h)))  # XRectangle; the sizes are small and positive

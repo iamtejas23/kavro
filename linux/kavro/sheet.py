@@ -7,8 +7,8 @@ from gi.repository import Adw, GObject, Graphene, Gsk, Gtk  # noqa: E402
 SIDE = 44      # room beside the panel for the shoulders and the shadow
 BELOW = 84     # room under it for the stretch and the shadow
 BELLY = 9      # how far the resting bottom edge of the panel sags
-NOTCH_W, NOTCH_H = 176, 24
-NOTCH_WINDOW = (460, 64)
+NOTCH_W, NOTCH_H = 196, 32
+NOTCH_WINDOW = (540, 76)
 
 INK, GREEN = (12 / 255, 13 / 255, 23 / 255), (12 / 255, 206 / 255, 107 / 255)
 
@@ -23,21 +23,25 @@ def spring(widget, fn, damping, stiffness):
     return a
 
 
-def outline(middle, width, h, shoulder, corner, belly, grow=0.0):
-    """Shoulders flare into the bar, sides run straight, and the bottom is one soft curve."""
+def outline(middle, width, h, shoulder, corner, belly, soft=0.0, grow=0.0):
+    """Shoulders flare into the bar and the bottom is one soft curve.
+    With soft at 1 (the notch) the sides lean and melt into both, like a droplet; at 0 (the panel) they run straight."""
     x0, x1, h = middle - width / 2 - grow, middle + width / 2 + grow, h + grow
     s, r = min(shoulder, h * .45), min(corner + grow, h * .55)
     b = Gsk.PathBuilder.new()
-    b.move_to(x0 - s, 0)
-    b.cubic_to(x0 - s * .4, 0, x0, s * .4, x0, s)
+    reach, lean_in = s + 20 * soft, 9 * soft ** 4
+    foot = h - r * .25 * soft + min(belly, BELLY)
+    lean_out = lean_in * (foot - h + r) / (s * .6)  # same slope on both sides of the joint, so no corner shows
+    b.move_to(x0 - reach, 0)
+    b.cubic_to(x0 - reach * .45, 0, x0 - lean_in, s * .4, x0, s)
     b.line_to(x0, h - r)
     # One curve per half, level where they meet, so corner and belly never show a seam.
     # The faster it falls the more the weight gathers in the middle.
-    low, lean = h + belly, r * .2 + max(0.0, belly - BELLY) * 4
-    b.cubic_to(x0, h + min(belly, BELLY), x0 + lean, low, middle, low)
-    b.cubic_to(x1 - lean, low, x1, h + min(belly, BELLY), x1, h - r)
+    low, lean = h + belly, r * .2 + max(0.0, belly - BELLY) * 4 + 22 * soft
+    b.cubic_to(x0 + lean_out, foot, x0 + max(lean, lean_out), low, middle, low)
+    b.cubic_to(x1 - max(lean, lean_out), low, x1 - lean_out, foot, x1, h - r)
     b.line_to(x1, s)
-    b.cubic_to(x1, s * .4, x1 + s * .4, 0, x1 + s, 0)
+    b.cubic_to(x1 + lean_in, s * .4, x1 + reach * .45, 0, x1 + reach, 0)
     b.close()
     return b.to_path()
 
@@ -45,9 +49,9 @@ def outline(middle, width, h, shoulder, corner, belly, grow=0.0):
 def paint(snap, area, shape, shadow, edge=False):
     """Shadow and body share one Cairo layer, so each frame uploads a single image."""
     cr = snap.append_cairo(Graphene.Rect().init(0, 0, *area))
-    middle, width, h, shoulder, corner, belly = shape
+    middle, width, h, shoulder, corner, belly, soft = shape
     for grow in range(shadow, 0, -3):
-        outline(middle, width, h + shadow / 3, shoulder, corner, belly, grow).to_cairo(cr)
+        outline(middle, width, h + shadow / 3, shoulder, corner, belly, soft, grow).to_cairo(cr)
         cr.set_source_rgba(0, 0, 0, .018 + (shadow - grow) * .0024)
         cr.fill()
     outline(*shape).to_cairo(cr)
@@ -114,7 +118,7 @@ class Sheet(Gtk.Widget):
         speed = self.fall.get_velocity() if self.fall.get_state() == Adw.AnimationState.PLAYING else 0
         belly = max(-16.0, min(40.0, BELLY + speed * 5 + max(0.0, over) * 90)) * min(1.0, max(0.0, h - NOTCH_H) / 160)
         middle = SIDE + self.w / 2
-        paint(snap, (self.w + 2 * SIDE, h + BELOW), (middle, width, h, mix(12, 26, t), mix(14, 46, t), belly),
+        paint(snap, (self.w + 2 * SIDE, h + BELOW), (middle, width, h, mix(24, 26, t), mix(28, 46, t), belly, 1 - t),
               int(mix(6, 20, t)), self.dropping)
         seen = max(0.0, min(1.0, (t - .3) / .45))
         if not seen:
@@ -173,7 +177,7 @@ class NotchBody(Gtk.Widget):
         w, h = self.size
         if h < 1:
             return
-        paint(snap, NOTCH_WINDOW, (NOTCH_WINDOW[0] / 2, w, h, 12, 14, 0), 6, self.edge)
+        paint(snap, NOTCH_WINDOW, (NOTCH_WINDOW[0] / 2, w, h, 24, 28, 2, 1), 6, self.edge)
         snap.push_clip(Graphene.Rect().init((NOTCH_WINDOW[0] - w) / 2, 0, w, h))
         self.snapshot_child(self.child, snap)
         snap.pop()
