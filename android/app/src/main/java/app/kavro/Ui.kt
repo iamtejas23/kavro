@@ -32,13 +32,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val Ink = Color(0xFF0C0D17)
-val Raised = Color(0xFF171925)
-val Line = Color(0xFF262939)
-val Cream = Color(0xFFFFF9F1)
-val Muted = Color(0xFF9FA2B8)
+// Black, white, one grey and one action colour. Everything else is pixel art.
+val Ink = Color(0xFF000000)
+val Raised = Color(0xFF141414)
+val Line = Color(0xFF242424)
+val Cream = Color(0xFFFFFFFF)
+val Muted = Color(0xFFA3A3A3)
 val Green = Color(0xFF0CCE6B)
-val Teal = Color(0xFF0FE0CF)
 val Pink = Color(0xFFFF9E92)
 
 @OptIn(ExperimentalTextApi::class)
@@ -70,8 +70,20 @@ fun Cat(mood: Int, size: Dp, m: Modifier = Modifier) =
     Image(BitmapPainter(ImageBitmap.imageResource(mood), filterQuality = FilterQuality.None), null, m.size(size))
 
 @Composable
-fun Card(m: Modifier = Modifier, pad: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) =
-    Column(m.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Raised).padding(pad), content = content)
+fun Rule() = Box(Modifier.fillMaxWidth().height(1.dp).background(Line))
+
+/** One thing to do, as a plain line of text. */
+@Composable
+fun Action(title: String, sub: String, icon: ImageVector, enabled: Boolean = true, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(enabled, role = Role.Button, onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f).padding(end = 16.dp)) {
+        Text(title, color = if (enabled) Cream else Muted, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+        Note(sub)
+    }
+    Icon(icon, null, Modifier.size(22.dp), Muted)
+}
 
 @Composable
 fun Pill(text: String, m: Modifier = Modifier, go: Boolean = false, icon: ImageVector? = null, danger: Boolean = false, enabled: Boolean = true, label: String? = null, onClick: () -> Unit) {
@@ -84,15 +96,6 @@ fun Pill(text: String, m: Modifier = Modifier, go: Boolean = false, icon: ImageV
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp), fg); Spacer(Modifier.width(9.dp)) }
         Text(text, color = fg, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 1)
     }
-}
-
-@Composable
-fun Tile(text: String, icon: ImageVector, m: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) = Column(
-    m.clip(RoundedCornerShape(22.dp)).background(Raised).clickable(enabled, role = Role.Button, onClick = onClick).padding(16.dp),
-    Arrangement.spacedBy(14.dp),
-) {
-    Icon(icon, null, Modifier.size(24.dp), if (enabled) Teal else Muted)
-    Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = if (enabled) Cream else Muted, maxLines = 1)
 }
 
 @Composable

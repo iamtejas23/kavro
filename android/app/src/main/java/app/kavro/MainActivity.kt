@@ -84,50 +84,55 @@ private fun Home(ui: UiState, tick: Int, onTrackpad: () -> Unit) {
     var happy by remember { mutableStateOf(false) }
     LaunchedEffect(happy) { if (happy) { delay(2500); happy = false } }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(12.dp)) {
-        // The cat sits on the card below it: asleep while the computer is away.
-        Row(Modifier.padding(start = 4.dp, top = 28.dp), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f).padding(bottom = 20.dp), Arrangement.spacedBy(4.dp)) {
-                Headline(ui.computer ?: "")
-                Note(if (ui.online) "Connected" else "Away. Looking on this Wi-Fi.")
-            }
-            Cat(if (happy) R.drawable.cat_happy else if (ui.online) R.drawable.cat_awake else R.drawable.cat_asleep, 128.dp, Modifier.offset(y = 12.dp))
-        }
-        Card {
-            Pill("Send clipboard", Modifier.fillMaxWidth(), go = true, icon = Icons.Rounded.ContentPaste, enabled = ui.online) { happy = Hub.sendClipboard(c) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Rooftops(if (happy) R.drawable.cat_happy else if (ui.online) R.drawable.cat_awake else R.drawable.cat_asleep, ui.online)
+        Column(Modifier.padding(24.dp, 8.dp, 24.dp, 20.dp)) {
+            Headline(ui.computer ?: "")
+            Note(if (ui.online) "Connected" else "Away. Looking on this Wi-Fi.", Modifier.padding(top = 4.dp, bottom = 24.dp))
+            Pill("Send clipboard", Modifier.fillMaxWidth(), go = true, enabled = ui.online) { happy = Hub.sendClipboard(c) }
             Spacer(Modifier.height(10.dp))
-            Pill("Send files", Modifier.fillMaxWidth(), icon = Icons.Rounded.AttachFile, enabled = ui.online) { pick.launch(arrayOf("*/*")) }
+            Pill("Send files", Modifier.fillMaxWidth(), enabled = ui.online) { pick.launch(arrayOf("*/*")) }
             ui.transfer?.let { (name, part) ->
-                Spacer(Modifier.height(16.dp))
-                Note(name, lines = 1)
-                LinearProgressIndicator({ part }, Modifier.fillMaxWidth().padding(top = 8.dp), color = Teal, trackColor = Line, drawStopIndicator = {})
+                Note(name, Modifier.padding(top = 16.dp), lines = 1)
+                LinearProgressIndicator({ part }, Modifier.fillMaxWidth().padding(top = 8.dp), color = Green, trackColor = Line, drawStopIndicator = {})
             }
         }
         AnimatedVisibility(ui.media != null) {
             val m = ui.media ?: return@AnimatedVisibility
-            Card(pad = 10.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) { Heading(m.title); Note(m.artist.ifBlank { "Playing on ${ui.computer}" }, lines = 1) }
+            Column {
+                Rule()
+                Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Heading(m.title); Note(m.artist.ifBlank { "Playing on ${ui.computer}" }, lines = 1) }
                     RoundIcon(Icons.Rounded.SkipPrevious, "Previous") { Hub.send("cmedia", "cmd" to "prev") }
-                    RoundIcon(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", Green) { Hub.send("cmedia", "cmd" to "toggle") }
+                    RoundIcon(if (m.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause") { Hub.send("cmedia", "cmd" to "toggle") }
                     RoundIcon(Icons.Rounded.SkipNext, "Next") { Hub.send("cmedia", "cmd" to "next") }
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Tile("Trackpad", Icons.Rounded.Mouse, Modifier.weight(1f), ui.online, onTrackpad)
-            Tile("Find", Icons.Rounded.NotificationsActive, Modifier.weight(1f), ui.online) { Hub.send("ring", "on" to true); Hub.notice("Playing a sound on ${ui.computer}") }
-            Tile("Lock", Icons.Rounded.Lock, Modifier.weight(1f), ui.online) { Hub.send("lock"); Hub.notice("Locked ${ui.computer}") }
+        Rule()
+        Action("Trackpad", "Move the pointer and type", Icons.Rounded.Mouse, ui.online, onTrackpad)
+        Rule()
+        Action("Find", "Play a sound on ${ui.computer}", Icons.Rounded.NotificationsActive, ui.online) { Hub.send("ring", "on" to true); Hub.notice("Playing a sound on ${ui.computer}") }
+        Rule()
+        Action("Lock", "Lock the screen of ${ui.computer}", Icons.Rounded.Lock, ui.online) { Hub.send("lock"); Hub.notice("Locked ${ui.computer}") }
+        ui.clip?.let {
+            Rule()
+            Column(Modifier.padding(24.dp, 14.dp)) { Note("Ready to paste"); Text(it, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
         }
-        ui.clip?.let { Card { Note("Ready to paste"); Spacer(Modifier.height(4.dp)); Text(it, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) } }
+        Title("What ${ui.computer} can see")
         Permissions(tick)
-        Note("Copied something in another app? Select text and choose Send to computer, or add the Send clipboard tile to Quick Settings. Android only lets Kavro read the clipboard when you ask it to.", Modifier.padding(horizontal = 4.dp, vertical = 8.dp))
+        Title("Copy from any app")
+        Note("Select text and choose Send to computer, or add the Send clipboard tile to Quick Settings. Android doesn't let apps read the clipboard on their own.", Modifier.padding(horizontal = 24.dp))
         var sure by remember { mutableStateOf(false) }
         LaunchedEffect(sure) { if (sure) { delay(4000); sure = false } }
-        Pill(if (sure) "Tap again to unpair" else "Unpair ${ui.computer}", Modifier.align(Alignment.CenterHorizontally), danger = true) { if (sure) Hub.unpair() else sure = true }
-        Spacer(Modifier.height(24.dp))
+        TextButton({ if (sure) Hub.unpair() else sure = true }, Modifier.padding(start = 12.dp, top = 28.dp, bottom = 32.dp)) {
+            Text(if (sure) "Tap again to unpair" else "Unpair ${ui.computer}", color = Pink, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
+
+@Composable
+private fun Title(s: String) = Heading(s, Modifier.padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 10.dp))
 
 @SuppressLint("BatteryLife") // a local-network link cannot use push messages instead
 @Composable
@@ -150,40 +155,36 @@ private fun Permissions(tick: Int) {
         LinkService.refresh(c)
         if (what == "notifications") Notifications.instance?.sharingChanged()
     }
-    Card(pad = 8.dp) {
-        PermissionRow("Notifications", "See and answer them on your computer", state[0], { share("notifications", false) }) {
+    Column {
+        PermissionRow("Notifications", "See and answer them", state[0], { share("notifications", false) }) {
             share("notifications", true)
             if (!Access.listenerGranted(c)) c.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
-        PermissionRow("Messages", "Read and send texts from your computer", state[1], { share("sms", false) }) {
+        PermissionRow("Messages", "Read and send texts", state[1], { share("sms", false) }) {
             share("sms", true)
             if (!Access.smsGranted(c)) ask.launch(Access.SMS)
         }
-        PermissionRow("Photos", "Browse recent photos from your computer", state[2], { share("photos", false) }) {
+        PermissionRow("Photos", "Browse recent photos", state[2], { share("photos", false) }) {
             share("photos", true)
             if (!Access.photosGranted(c)) ask.launch(Access.PHOTOS)
         }
         // Only Android can change this one, so both buttons open its own screen.
-        PermissionRow("Stay connected", "Keep the link while your phone sleeps", state[3], { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) {
+        PermissionRow("Stay connected", "Even while your phone sleeps", state[3], { c.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) {
             c.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${c.packageName}")))
         }
-        if (Build.VERSION.SDK_INT >= 33 && !(Access.listenerGranted(c) && Access.smsGranted(c))) Column(Modifier.padding(12.dp, 6.dp, 12.dp, 12.dp)) {
-            Note("Says restricted setting? Open app info, tap the three dots, then Allow restricted settings.")
-            TextButton(appInfo, contentPadding = PaddingValues(0.dp)) { Text("Open app info", color = Teal, fontWeight = FontWeight.SemiBold) }
+        if (Build.VERSION.SDK_INT >= 33 && !(Access.listenerGranted(c) && Access.smsGranted(c))) Column(Modifier.padding(24.dp, 14.dp, 24.dp, 0.dp)) {
+            Note("Android says restricted setting? Open app info, tap the three dots, then Allow restricted settings.")
+            TextButton(appInfo, contentPadding = PaddingValues(0.dp)) { Text("Open app info", color = Cream, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
 
 @Composable
-private fun PermissionRow(title: String, sub: String, on: Boolean, onDisallow: () -> Unit, onAllow: () -> Unit) =
-    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Heading(title)
-                if (on) Icon(Icons.Rounded.Check, "Allowed", Modifier.size(18.dp), Green)
-            }
-            Note(sub)
-        }
+private fun PermissionRow(title: String, sub: String, on: Boolean, onDisallow: () -> Unit, onAllow: () -> Unit) = Column {
+    Rule()
+    Row(Modifier.fillMaxWidth().padding(24.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 16.dp)) { Heading(title); Note(sub) }
         if (on) Pill("Disallow", danger = true, label = "Disallow $title", onClick = onDisallow)
-        else Pill("Allow", go = true, label = "Allow $title", onClick = onAllow)
+        else Pill("Allow", label = "Allow $title", onClick = onAllow)
     }
+}

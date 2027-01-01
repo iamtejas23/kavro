@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,7 +77,7 @@ fun PairScreen() {
             Cat(if (confirmed) R.drawable.cat_happy else R.drawable.cat_awake, 128.dp)
             Spacer(Modifier.height(20.dp))
             Heading(if (confirmed) "Now confirm on your computer" else "Does your computer show this code?")
-            Text("${digits.take(3)} ${digits.drop(3)}", Modifier.padding(vertical = 12.dp), Teal, 56.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp, lineHeight = 64.sp)
+            Text("${digits.take(3)} ${digits.drop(3)}", Modifier.padding(vertical = 12.dp), Cream, 56.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp, lineHeight = 64.sp)
             if (!confirmed) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Pill("No") { answer.complete(false) }
                 Pill("Yes, pair", go = true) { confirmed = true; answer.complete(true) }
@@ -87,15 +86,13 @@ fun PairScreen() {
         return
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.padding(start = 4.dp, top = 28.dp), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f).padding(bottom = 20.dp), Arrangement.spacedBy(6.dp)) {
-                Headline("Meet your computer")
-                Note("Open Kavro there and choose Pair.")
-            }
-            Cat(R.drawable.cat_awake, 128.dp, Modifier.offset(y = 14.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Rooftops(R.drawable.cat_awake, false)
+        Column(Modifier.padding(24.dp, 8.dp, 24.dp, 20.dp)) {
+            Headline("Pair your computer")
+            Note("Open Kavro there and choose Pair.", Modifier.padding(top = 4.dp))
         }
-        Box(Modifier.fillMaxWidth().aspectRatio(1.15f).clip(RoundedCornerShape(26.dp)).background(Raised), Alignment.Center) {
+        Box(Modifier.padding(horizontal = 24.dp).fillMaxWidth().aspectRatio(1.15f).clip(RoundedCornerShape(26.dp)).background(Raised), Alignment.Center) {
             if (camera && busy == null) Scanner { text -> Computer.fromQr(text)?.let(::pair) ?: run { error = "That isn't a Kavro code." } }
             else if (busy != null) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = Green); Spacer(Modifier.height(16.dp)); Note("Pairing with $busy")
@@ -104,22 +101,18 @@ fun PairScreen() {
                 Pill("Use camera", go = true) { askCamera.launch(Manifest.permission.CAMERA) }
             }
         }
-        error?.let { Text(it, Modifier.padding(horizontal = 4.dp), Pink) }
-        Card(pad = 8.dp) {
+        error?.let { Text(it, Modifier.padding(24.dp, 14.dp, 24.dp, 0.dp), Pink) }
+        Column(Modifier.padding(top = 20.dp)) {
             found.forEach { pc ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(busy == null) { pair(pc.copy(fp = null)) }.padding(12.dp, 14.dp),
-                    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.Computer, null, tint = Teal)
-                    Column { Heading(pc.name); Note("On this Wi-Fi", lines = 1) }
-                }
+                Rule()
+                Action(pc.name, "On this Wi-Fi", Icons.Rounded.Computer, busy == null) { pair(pc.copy(fp = null)) }
             }
-            if (found.isEmpty()) Note("Looking for computers on this Wi-Fi", Modifier.padding(12.dp, 14.dp))
+            Rule()
+            if (found.isEmpty()) Note("Looking for computers on this Wi-Fi", Modifier.padding(24.dp, 14.dp))
             var address by remember { mutableStateOf("") }
             val go = { if (address.isNotBlank()) address.trim().let { a -> pair(Computer(a, listOf(a.substringBefore(":")), a.substringAfter(":", "").toIntOrNull() ?: PORT, null)) } }
             OutlinedTextField(
-                address, { address = it }, Modifier.fillMaxWidth().padding(4.dp), placeholder = { Text("Or type its IP address", color = Muted) }, singleLine = true,
+                address, { address = it }, Modifier.fillMaxWidth().padding(24.dp, 12.dp), placeholder = { Text("Or type its IP address", color = Muted) }, singleLine = true,
                 shape = RoundedCornerShape(18.dp), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { go() }),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Line, focusedBorderColor = Green, cursorColor = Green),
                 trailingIcon = { if (address.isNotBlank()) TextButton({ go() }) { Text("Pair", color = Green, fontWeight = FontWeight.SemiBold) } },

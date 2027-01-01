@@ -1,5 +1,5 @@
 <resources>
-    <color name="ink">#0C0D17</color>
+    <color name="ink">#000000</color>
     <color name="green">#0CCE6B</color>
     <style name="Kavro" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>
