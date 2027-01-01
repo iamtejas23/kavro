@@ -81,9 +81,10 @@ You decide what the computer can see. Notifications, messages and photos each ha
 
 **Ubuntu**
 
+Download [kavro.deb](https://github.com/iamtejas23/kavro/releases/latest/download/kavro.deb), then run this in the folder you saved it in:
+
 ```bash
-linux/packaging/build-deb.sh
-sudo apt install ./dist/kavro_*_all.deb
+sudo apt install ./kavro.deb
 ```
 
 If your firewall is on, let your home network reach Kavro. Change the address range if yours is different:
@@ -94,10 +95,10 @@ sudo ufw allow from 192.168.1.0/24 to any port 48321 proto tcp
 
 **Android**
 
-Install the APK with a USB cable:
+Download [kavro.apk](https://github.com/iamtejas23/kavro/releases/latest/download/kavro.apk) and install it with a USB cable:
 
 ```bash
-adb install kavro_<version>.apk
+adb install kavro.apk
 ```
 
 Kavro asks for SMS and notification access, so Play Protect may block the APK when you open it on the phone itself. If a switch is greyed out as a *restricted setting*, open Kavro's App info, tap the three dots, then **Allow restricted settings**.
@@ -170,6 +171,10 @@ cd android && ./gradlew :app:assembleRelease  # unsigned APK
 Every push also opens the notch and panel on a real GNOME desktop, and runs the phone app on a virtual Android 15 phone: pairing, clipboard, SMS, notifications, files, photos, trackpad, Disallow, reconnecting and media.
 
 The screenshots use demo data. Nobody in them is real.
+
+## Licence
+
+Kavro is open source under the [MIT licence](LICENSE).
 
 ## Thanks
 

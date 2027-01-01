@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kavro: your phone, in your Linux top bar</title>
+<meta name="description" content="Kavro puts your Android phone's clipboard, texts, notifications and photos in the top bar of your Linux desktop, over your own Wi-Fi.">
+<meta name="theme-color" content="#000000"><meta property="og:title" content="Kavro"><meta property="og:description" content="Your phone, in your Linux top bar."><meta property="og:image" content="https://iamtejas23.github.io/kavro/og.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png"><link rel="preload" href="figtree.ttf" as="font" type="font/ttf" crossorigin><link rel="stylesheet" href="kit.css"><link rel="stylesheet" href="page.css"></head>
+<body>
+<div id="page-notch" class="jelly"></div>
+<header><a class="brand" href="#top"><i><b class="cat mascot"></b></i>Kavro</a><a class="get" href="https://github.com/iamtejas23/kavro">GitHub</a></header>
+<main id="top">
+<section class="open">
+  <h1>Your phone,<br>in your top bar</h1>
+  <p>Clipboard, texts, notifications and photos from your Android, on your Linux desktop. Over your own <span class="keep">Wi-Fi.</span></p>
+  <div class="buttons"><a class="button" href="https://github.com/iamtejas23/kavro/releases/latest/download/kavro.deb"><svg aria-hidden="true"><use href="#laptop"/></svg><span>Download for Linux</span></a><a class="button" href="https://github.com/iamtejas23/kavro/releases/latest/download/kavro.apk"><svg aria-hidden="true"><use href="#mobile"/></svg><span>Android</span></a></div>
+  <p class="needs">Ubuntu 24.04 (.deb) and Android 10 or newer (.apk). Free and open source.</p>
+  <div id="hero" role="img" aria-label="A hotel address is sent from an Android phone. A notch in the laptop's top bar says it was copied, then opens into a panel with the address on top."></div>
+</section>
+<section class="try"><p class="mouse">This page has one too. Move your mouse to the top centre of the window, then click.</p><p class="finger">This page has one too. Tap the button and watch the top of the screen.</p><button class="button" id="drop">Open the notch</button></section>
+<section class="two">
+  <div><h2>Automatic from Linux.<br>One tap from Android.</h2><p>Copy on your computer and it is ready to paste on your phone. Android doesn't let apps read the clipboard by themselves, so the way back takes a tap.</p>
+  <dl><dt>The text menu</dt><dd>Select something, choose Send to computer.</dd><dt>Quick Settings</dt><dd>Copy, pull down, tap Send clipboard.</dd><dt>The app</dt><dd>One green button.</dd></dl></div>
+  <div id="tap" class="plate" role="img" aria-label="Text in a chat is selected on the phone. Send to computer is tapped, and the notch says it was copied."></div>
+</section>
+<section class="mid"><h2>Go on, use it</h2><p>This is the panel. Search the clipboard, answer Asha, copy the code. It all works, with made-up data.</p>
+  <div class="screen"><div id="inline" class="jelly"></div></div></section>
+<section class="two flip">
+  <div><h2>You decide what it sees</h2><p>Notifications, messages and photos each have their own switch on the phone.</p><p>Tap Disallow and the phone stops sending. Your computer clears what it was showing.</p></div>
+  <div id="rules" role="img" aria-label="Disallow is tapped for messages on the phone, and the messages disappear from the computer."></div>
+</section>
+<section class="mid"><h2>Pair them once</h2><p>Scan a code, or compare six digits. After that they find each other whenever both are on your Wi-Fi.</p>
+  <div id="pair" class="night" role="img" aria-label="A laptop and a phone show the same six digits. Both are confirmed, the cat wakes up and the city lights come on."></div></section>
+<section class="say"><h2>No server.<br>No account.</h2><p>Your phone and your computer talk straight to each other, encrypted. The phone accepts only the computer it was paired with. The clipboard history stays on your disk.</p></section>
+<section class="facts"><h2>Small things</h2><dl><div><dt>The Linux app</dt><dd>129 KB</dd></div><div><dt>The Android app</dt><dd>2.3 MB</dd></div><div><dt>Accounts to create</dt><dd>0</dd></div></dl></section>
+<section class="ask"><h2>Questions</h2><div>
+<details><summary>Which Linux does it need?</summary><p>Ubuntu 24.04 with GNOME. It is tested on X11. On Wayland it runs through XWayland, which hasn't been tested yet.</p></details>
+<details><summary>Which phones work?</summary><p>Android 10 and newer. There is no iPhone version.</p></details>
+<details><summary>Does it work away from home?</summary><p>No. Both devices need to be on the same network. When they are apart, the cat sleeps and waits.</p></details>
+<details><summary>Can I answer chat apps too?</summary><p>You can reply to any phone notification that has a reply field. The Messages tab itself shows SMS only, not MMS or RCS.</p></details>
+<details><summary>Why might Android block the install?</summary><p>Kavro reads SMS and notifications, and it isn't in the Play Store, so Play Protect is careful with it. Installing over USB works. The steps are on GitHub.</p></details>
+<details><summary>What does it cost?</summary><p>Nothing. It is open source under the MIT licence.</p></details>
+</div></section>
+<section class="end" id="get"><div class="sky"><h2>Wake the cat</h2><div class="buttons"><a class="button" href="https://github.com/iamtejas23/kavro/releases/latest/download/kavro.deb"><svg aria-hidden="true"><use href="#laptop"/></svg><span>Download for Linux</span></a><a class="button" href="https://github.com/iamtejas23/kavro/releases/latest/download/kavro.apk"><svg aria-hidden="true"><use href="#mobile"/></svg><span>Android</span></a></div><p>You need both. The <a class="text" href="https://github.com/iamtejas23/kavro#install">install steps</a> are on GitHub. The people and messages on this page are made up.</p></div><span class="cat asleep" id="sleeper" aria-hidden="true"></span></section>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="laptop" viewBox="0 0 20 20"><rect x="4" y="4.500" width="12" height="8.500" rx="1.500"/><path d="M2 15.500h16"/></symbol><symbol id="mobile" viewBox="0 0 20 20"><rect x="5.500" y="2.500" width="9" height="15" rx="2"/><path d="M9 15h2"/></symbol><symbol id="search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.500"/><path d="m13 13 4 4"/></symbol></svg>
+<script src="kit.js"></script><script src="page.js"></script>
+</body></html>
