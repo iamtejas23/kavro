@@ -11,6 +11,10 @@
 @define-color accent_color #0cce6b;
 
 window.kavro { background: none; color: @cream; font-family: "Figtree"; font-size: 14px; }
+.slot { background: #04050a; border-radius: 9px; min-width: 52px; min-height: 5px; }
+.said { font-size: 13px; font-weight: 600; }
+.dot { background: @muted; border-radius: 9px; min-width: 7px; min-height: 7px; opacity: .6; }
+.dot.on { background: @green; opacity: 1; }
 .muted { color: @muted; }
 .small { font-size: 12.5px; }
 .title { font-weight: 700; font-size: 16px; }

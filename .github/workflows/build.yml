@@ -27,6 +27,13 @@ jobs:
           grep -q "copied on linux" ~/.local/share/kavro/history.json
           EOF
           xvfb-run -s "-screen 0 1400x860x24" dbus-run-session -- bash -ex smoke.sh
+      - name: Notch and panel on a real GNOME desktop
+        run: |
+          sudo apt-get install -yq --no-install-recommends gnome-shell gnome-shell-extension-appindicator yaru-theme-gtk yaru-theme-gnome-shell yaru-theme-icon xterm x11-utils xdotool wmctrl dbus-x11 gnome-session-bin
+          timeout 240 bash linux/tests/desktop.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: desktop, path: shots }
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: linux, path: "dist/*.deb\npanel.png\npair.png" }

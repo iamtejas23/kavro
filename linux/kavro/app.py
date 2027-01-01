@@ -20,8 +20,9 @@ from gi.repository import Adw, Gdk, GdkX11, Gio, GLib, Gtk, Pango  # noqa: E402
 
 from . import __version__, desktop  # noqa: E402
 from .net import PORT, Net  # noqa: E402
+from .notch import Notch  # noqa: E402
 from .qrcodegen import QrCode  # noqa: E402
-from .sheet import BELOW, SIDE, Sheet  # noqa: E402
+from .sheet import BELOW, NOTCH_H, SIDE, Sheet  # noqa: E402
 from .store import Config, History  # noqa: E402
 from .x11 import Display, RemoteInput  # noqa: E402
 
@@ -210,10 +211,9 @@ class Panel(Gtk.ApplicationWindow):
         if not self.open or not surface:
             return False
         if isinstance(surface, GdkX11.X11Surface) and self.app.xdisplay:
-            display = self.get_display()
-            mon = display.get_primary_monitor() or display.get_monitors().get_item(0)
-            geo, area, k = mon.get_geometry(), mon.get_workarea(), self.get_scale_factor()
-            self.app.xdisplay.place(surface.get_xid(), (geo.x + (geo.width - WIDTH) // 2 - SIDE) * k, area.y * k)
+            x, y, k = self.app.top_centre()
+            self.app.xdisplay.place(surface.get_xid(), int((x - WIDTH / 2 - SIDE) * k), y * k)
+        self.sheet.base = NOTCH_H if self.app.notch.showing else 0
         self.sheet.open()
         if self.page in dict(self.TABS):
             self.search.grab_focus()
@@ -221,6 +221,7 @@ class Panel(Gtk.ApplicationWindow):
 
     def hide_panel(self):
         self.open = False
+        self.sheet.base = NOTCH_H if self.app.notch.showing else 0
         self.sheet.close()
 
     def _revealed(self, *_):
@@ -528,6 +529,7 @@ class Panel(Gtk.ApplicationWindow):
             switch(f"Open with {desktop.Shortcut.LABEL}", "From any app", desktop.Shortcut.enabled(), desktop.Shortcut.set)
         switch("Start at login", "Keeps your clipboard history and phone connected", desktop.Autostart.enabled(),
                desktop.Autostart.set)
+        switch("Notch", "Move the mouse to the top centre. Click to open, drop files to send", c["notch"], a.show_notch)
         switch("Share clipboard", "Copy here, paste on your phone", c["clipboard"], lambda v: c.__setitem__("clipboard", v))
         switch("Show phone notifications", "As desktop notifications", c["notifications"],
                lambda v: c.__setitem__("notifications", v))
@@ -620,6 +622,9 @@ class App(Adw.Application):
         self.tray = desktop.Tray(self.panel.toggle, [
             ("Open Kavro", self.panel.show_panel), ("Ring phone", self.ring_phone),
             ("Settings", lambda: self.panel.show_panel("settings")), ("Quit", self.quit)])
+        self.notch = Notch(self)
+        if self.config["notch"]:
+            self.notch.appear()
         self.clipboard = display.get_clipboard()
         self.clipboard.connect("changed", self._clipboard_changed)
 
@@ -639,6 +644,20 @@ class App(Adw.Application):
         else:
             self.panel.toggle()
         return 0
+
+    def top_centre(self):
+        """Middle of the main screen, just under the top bar: (x, y, scale)."""
+        display = Gdk.Display.get_default()
+        mon = display.get_primary_monitor() or display.get_monitors().get_item(0)
+        geo = mon.get_geometry()
+        return geo.x + geo.width / 2, mon.get_workarea().y, mon.get_scale_factor()
+
+    def show_notch(self, on):
+        self.config["notch"] = on
+        if on:
+            self.notch.appear()
+        else:
+            self.notch.set_visible(False)
 
     def mood(self):
         if time.time() < self.happy_until:
@@ -755,6 +774,7 @@ class App(Adw.Application):
         self.phone_name = m["name"]
         self.ringing = False
         self.tray.set_away(False)
+        self.notch.refresh()
         self._players_changed(self.playing)
         if m["new"]:
             self.happy_until = time.time() + 5
@@ -770,6 +790,7 @@ class App(Adw.Application):
         self.phone_name, self.phone, self.phone_playing = None, {}, None
         self.notifs.clear()
         self.tray.set_away(True)
+        self.notch.refresh()
         if self.panel.page == "settings":
             self.panel._build_settings()
         self.panel.refresh()
@@ -795,10 +816,13 @@ class App(Adw.Application):
     def on_progress(self, m):
         self.panel.progress.set_opacity(1)
         self.panel.progress.set_fraction(min(1, m["part"]))
+        self.notch.say(f"{'Sending' if m['sending'] else 'Receiving'} {int(m['part'] * 100)}%")
 
     def on_sent(self, m):
         self.panel.progress.set_opacity(0)
-        self._tell(f"Sent {m['name']}")
+        self.notch.say(f"Sent {m['name']}")
+        if self.panel.open or not self.config["notch"]:
+            self._tell(f"Sent {m['name']}")
 
     def on_file(self, m):
         self.panel.progress.set_opacity(0)
@@ -812,6 +836,7 @@ class App(Adw.Application):
                 path.unlink(missing_ok=True)
             self.clipboard.set_content(Gdk.ContentProvider.new_for_value(tex))
             self.history.add_image(tex.save_to_png_bytes().get_data(), self.phone_name or "Phone")
+            self.notch.say(f"Copied from {self.phone_name}")
             return self.panel.refresh()
         folder = path.parent.as_uri()
         self._tell(f"Saved {path.name}", ("Show", lambda: Gio.AppInfo.launch_default_for_uri(folder, None)))
@@ -822,6 +847,7 @@ class App(Adw.Application):
         if not m.get("secret"):
             self.history.add_text(text, self.phone_name or "Phone")
         self.happy_until = time.time() + 3
+        self.notch.say(f"Copied from {self.phone_name}")
         self.panel.refresh()
 
     def on_url(self, m):

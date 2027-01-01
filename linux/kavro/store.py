@@ -25,7 +25,7 @@ def write_private(path, data):
 
 
 class Config:
-    DEFAULTS = {"clipboard": True, "notifications": True, "remote_input": True, "pinned_open": False}
+    DEFAULTS = {"clipboard": True, "notifications": True, "remote_input": True, "pinned_open": False, "notch": True}
 
     def __init__(self):
         self.path = CONF / "config.json"

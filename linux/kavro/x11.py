@@ -31,6 +31,10 @@ class Display:
         x.XSendEvent.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_long, C.c_void_p]
         x.XFlush.argtypes = [C.c_void_p]
         x.XSync.argtypes = [C.c_void_p, C.c_int]
+        x.XQueryPointer.argtypes = [C.c_void_p, C.c_ulong] + [C.c_void_p] * 7
+        x.XChangeProperty.argtypes = [C.c_void_p, C.c_ulong, C.c_ulong, C.c_ulong, C.c_int, C.c_int, C.c_void_p, C.c_int]
+        self.ext = _lib("Xext", "libXext.so.6")
+        self.ext.XShapeCombineRectangles.argtypes = [C.c_void_p, C.c_ulong, C.c_int, C.c_int, C.c_int, C.c_void_p, C.c_int, C.c_int, C.c_int]
         self.d = x.XOpenDisplay(None)
         if not self.d:
             raise OSError("no X display")
@@ -49,13 +53,33 @@ class Display:
             ev.client.data[i] = v
         self.x.XSendEvent(self.d, self.root, 0, (1 << 19) | (1 << 20), C.byref(ev))
 
-    def place(self, xid, x, y):
+    def make_dock(self, xid):
+        """Call before the window is shown."""
+        with self.lock:
+            kind = (C.c_ulong * 1)(self.atom("_NET_WM_WINDOW_TYPE_DOCK"))
+            self.x.XChangeProperty(self.d, xid, self.atom("_NET_WM_WINDOW_TYPE"), 4, 32, 0, kind, 1)
+            self.x.XSync(self.d, 0)
+
+    def pointer(self):
+        root, child, rx, ry, wx, wy, mask = C.c_ulong(), C.c_ulong(), C.c_int(), C.c_int(), C.c_int(), C.c_int(), C.c_uint()
+        with self.lock:
+            self.x.XQueryPointer(self.d, self.root, *(C.byref(v) for v in (root, child, rx, ry, wx, wy, mask)))
+        return rx.value, ry.value
+
+    def clickable(self, xid, x, y, w, h, scale):
+        rect = (C.c_short * 4)(*(int(n * scale) for n in (x, y, w, h)))  # XRectangle; the sizes are small and positive
+        with self.lock:
+            self.ext.XShapeCombineRectangles(self.d, xid, 2, 0, 0, rect, 1 if w and h else 0, 0, 0)
+            self.x.XFlush(self.d)
+
+    def place(self, xid, x, y, focus=True):
         with self.lock:
             self.x.XMoveWindow(self.d, xid, x, y)
             self._tell_wm(xid, "_NET_WM_STATE", 1, self.atom("_NET_WM_STATE_ABOVE"), 0, 1)
             self._tell_wm(xid, "_NET_WM_STATE", 1, self.atom("_NET_WM_STATE_SKIP_TASKBAR"),
                           self.atom("_NET_WM_STATE_SKIP_PAGER"), 1)
-            self._tell_wm(xid, "_NET_ACTIVE_WINDOW", 2, 0, 0)
+            if focus:
+                self._tell_wm(xid, "_NET_ACTIVE_WINDOW", 2, 0, 0)
             self.x.XFlush(self.d)
 
 
