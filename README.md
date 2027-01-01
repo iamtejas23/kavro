@@ -132,16 +132,9 @@ Kavro asks for SMS and notification access, so Play Protect may block the APK wh
 
 Your phone and your computer talk straight to each other. Nothing passes through a server, because there isn't one.
 
-```mermaid
-sequenceDiagram
-    participant C as Computer
-    participant P as Phone
-    C->>C: Shows a QR code with its fingerprint and a one-time secret
-    P->>C: Connects over TLS, accepts only that fingerprint
-    P->>C: Sends the one-time secret
-    C->>P: Gives the phone its own random key
-    Note over C,P: Later connections use the key. The secret never works again.
-```
+<p align="center">
+  <img src="docs/images/privacy.png" alt="Pairing, once. 1: the computer shows a code with its fingerprint and a one-time secret. 2: the phone connects, encrypted, and only to that fingerprint. 3: the phone sends the secret, which works once. 4: the computer gives the phone its own random key. Below: no server, encrypted with TLS, and you choose what is shared.">
+</p>
 
 - The connection is encrypted with TLS, and the phone refuses any computer with a different certificate.
 - The computer keeps only a hash of the phone's key.

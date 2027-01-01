@@ -193,6 +193,89 @@ ICONS = {
 }
 
 
+# Only used in the privacy diagram
+STEPS = {
+    "qr": """
+####.##.####
+#..#.#..#..#
+#..#..#.#..#
+####.#..####
+......#.....
+#.gg.gg.#.##
+.#.g..g..#..
+.....#.#..#.
+####..gg.#.#
+#..#.g.g.##.
+#..#..#.g..#
+####.#..##.#""",
+    "shield": """
+.....##.....
+..###..###..
+.#........#.
+.#......g.#.
+.#.....gg.#.
+.#.g..gg..#.
+.#.gggg...#.
+..#.gg...#..
+..#......#..
+...#....#...
+....#..#....
+.....##.....""",
+    "ticket": """
+............
+############
+#..........#
+#....gg....#
+##..ggg...##
+.#...gg...#.
+.#...gg...#.
+##...gg...##
+#...gggg...#
+#..........#
+############
+............""",
+    "switch": """
+............
+............
+.##########.
+#......gggg#
+#......gggg#
+#......gggg#
+.##########.
+............
+............
+............
+............
+............""",
+    "key": """
+............
+..####......
+.#....#.....
+#......#....
+#..gg..#####
+#..gg......#
+#......##.##
+.#....#.#.#.
+..####..###.
+............
+............
+............""",
+    "noserver": """
+....###.....
+..##...##...
+.#.......#..
+#.........##
+#..g...g...#
+#...g.g....#
+#....g.....#
+.##.g.g.###.
+...g...g....
+............
+............
+............""",
+}
+
+
 def icon(art):
     rows = art.strip("\n").split("\n")
     im = Image.new("RGBA", (18, 18), (0, 0, 0, 255))
@@ -233,6 +316,76 @@ def banner():
     return im
 
 
+def device(w, h, screen, foot=0):
+    """A laptop or phone drawn in cells, with the cat on its screen."""
+    im = Image.new("RGBA", (w + foot * 2, h + (4 if foot else 0)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((foot, 0, foot + w - 1, h - 1), fill="#8d8d94")
+    for x in (foot, foot + w - 1):
+        for y in (0, h - 1):
+            im.putpixel((x, y), (0, 0, 0, 0))
+    d.rectangle((foot + 1, 1, foot + w - 2, h - 2), fill="#34343a")
+    im.paste(screen.resize((w - 4, h - 4), Image.NEAREST), (foot + 2, 2))
+    if foot:
+        d.rectangle((0, h, im.width - 1, h + 1), fill="#a9a9b0")
+        d.rectangle((2, h + 2, im.width - 3, h + 3), fill="#5b5b62")
+        d.rectangle((im.width // 2 - 4, h, im.width // 2 + 3, h), fill="#34343a")
+    return im
+
+
+def privacy():
+    """How pairing works, as a picture."""
+    im = Image.new("RGB", (1800, 1290), "black")
+    d = ImageDraw.Draw(im)
+    k = 9
+    cat = Image.open(ROOT / "android/app/src/main/res/drawable-nodpi/cat_awake.png").convert("RGBA").resize((32, 32), Image.NEAREST)
+    for kind, w, h, foot, cx, name in (("dusk", 44, 30, 4, 305, "Your computer"), ("night", 25, 46, 0, 1560, "Your phone")):
+        scene = city(w - 4, h - 4, kind, 3 if foot else 6, .5)
+        if foot:  # the notch, as on the real thing
+            ImageDraw.Draw(scene).rectangle((0, 0, w, 1), fill="black")
+            ImageDraw.Draw(scene).rectangle((w // 2 - 8, 2, w // 2 + 3, 3), fill="black")
+            scene.putpixel((w // 2 + 1, 2), (12, 206, 107))
+        dev = big(device(w, h, scene, foot), k)
+        x, y = cx - dev.width // 2, 560 - dev.height // 2
+        im.paste(dev, (x, y), dev)
+        size = 192 if foot else 128
+        face = cat.resize((size, size), Image.NEAREST)
+        im.paste(face, (cx - size // 2, y + (h - 2) * k - size), face)
+        d.text((cx, 830), name, "white", font(40, 700), anchor="mm")
+
+    steps = [("qr", 1, "Shows a code", "Its fingerprint and a one-time secret"), ("shield", -1, "Connects", "Encrypted, and only to that fingerprint"),
+             ("ticket", -1, "Sends the secret", "It works once, then never again"), ("key", 1, "Gives a key", "Random, and only for this phone")]
+    left, right = 590, 1400
+    d.text((90, 92), "Pairing, once", "white", font(60, 800), anchor="lm")
+    for i, (art, way, title, sub) in enumerate(steps):
+        y = 235 + i * 190
+        glyph = icon(STEPS[art]).crop((24, 24, 120, 120))
+        im.paste(glyph, (left + 15, y - 48), glyph)
+        d.text((left + 160, y - 50), f"{i + 1}", "#0cce6b", font(40, 800), anchor="lm")
+        d.text((left + 200, y - 50), title, "white", font(40, 700), anchor="lm")
+        d.text((left + 160, y - 2), sub, "#a3a3a3", font(31, 500), anchor="lm")
+        x0, x1, ay = left + 160, right, y + 54
+        for x in range(x0, x1, 18):
+            d.rectangle((x, ay, x + 8, ay + 8), fill="#0cce6b")
+        tip = x1 if way > 0 else x0 - 9
+        for n in range(3):
+            for s in (-1, 1):
+                d.rectangle((tip - way * n * 9, ay + s * n * 9, tip - way * n * 9 + 8, ay + s * n * 9 + 8), fill="#0cce6b")
+
+    d.rectangle((90, 985, 1710, 987), fill="#2a2a2a")
+    for i, (art, title, sub) in enumerate((("noserver", "No server", "Only your own Wi-Fi"), ("lock", "Encrypted", "TLS, every time"),
+                                           ("switch", "You choose", "Disallow any part"))):
+        x = 90 + i * 560
+        glyph = icon({**ICONS, **STEPS}[art]).crop((24, 24, 120, 120))
+        im.paste(glyph, (x, 1078), glyph)
+        d.text((x + 130, 1102), title, "white", font(40, 700), anchor="lm")
+        d.text((x + 130, 1150), sub, "#a3a3a3", font(31, 500), anchor="lm")
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, im.width - 1, im.height - 1), 36, fill=255)
+    im.putalpha(mask)
+    return im
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "wallpaper":
         w, h = int(sys.argv[3]), int(sys.argv[4])
@@ -241,5 +394,6 @@ if __name__ == "__main__":
     else:
         (OUT / "icons").mkdir(parents=True, exist_ok=True)
         banner().save(OUT / "banner.png", optimize=True)
+        privacy().save(OUT / "privacy.png", optimize=True)
         for name, art in ICONS.items():
             icon(art).save(OUT / f"icons/{name}.png", optimize=True)
