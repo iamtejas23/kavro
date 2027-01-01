@@ -45,6 +45,7 @@ class LinkService : Service() {
     private var player: MediaPlayer? = null
     private val incoming = HashMap<Int, Incoming>()
     private lateinit var finder: Finder
+    private lateinit var lan: Lan
 
     private class Incoming(val name: String, val size: Long, val clip: File?, val uri: Uri?, val stream: OutputStream, var got: Long = 0)
 
@@ -70,6 +71,7 @@ class LinkService : Service() {
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         registerReceiver(batteryWatch, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         finder = Finder(this) { wake.release() }
+        lan = Lan(this) { wake.release() }.apply { start() }
         Thread(::connectLoop, "kavro-link").start()
     }
 
@@ -85,6 +87,7 @@ class LinkService : Service() {
         wake.release()
         Hub.link?.close()
         finder.stop()
+        lan.stop()
         ring(false)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(network)
         unregisterReceiver(batteryWatch)

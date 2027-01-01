@@ -48,7 +48,8 @@ fun PairScreen() {
     var confirmed by remember { mutableStateOf(false) }
     var camera by remember { mutableStateOf(Access.has(c, Manifest.permission.CAMERA)) }
     val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { camera = it }
-    DisposableEffect(Unit) { finder.start(); onDispose { finder.stop() } }
+    val lan = remember { Lan(c) }
+    DisposableEffect(Unit) { lan.start(); finder.start(); onDispose { finder.stop(); lan.stop() } }
 
     fun pair(target: Computer) {
         if (busy != null) return

@@ -105,11 +105,15 @@ class Link private constructor(private val socket: SSLSocket, val fp: String, va
         /** Connects to the first host that answers. With a fingerprint, anything else is refused during the handshake. */
         fun open(c: Computer): Link {
             var last: Exception = IOException("no address")
-            for (h in c.hosts) try { return open(h, c.port, c.fp) } catch (e: Exception) { last = e }
+            // Wi-Fi first, then whatever route Android prefers (USB, VPN, a wired adapter)
+            for (net in listOf(Lan.network, null).distinct()) for (h in c.hosts) {
+                if (net != null && h.startsWith("127.")) continue
+                try { return open(h, c.port, c.fp, net) } catch (e: Exception) { last = e }
+            }
             throw last
         }
 
-        private fun open(host: String, port: Int, pin: String?): Link {
+        private fun open(host: String, port: Int, pin: String?, net: android.net.Network?): Link {
             var seen = ""
             val trust = object : X509TrustManager {
                 override fun checkClientTrusted(c: Array<out X509Certificate>, a: String) = throw CertificateException()
@@ -122,6 +126,7 @@ class Link private constructor(private val socket: SSLSocket, val fp: String, va
             val ctx = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), SecureRandom()) }
             val raw = Socket()
             try {
+                net?.bindSocket(raw)
                 raw.connect(InetSocketAddress(host, port), 4000)
                 raw.tcpNoDelay = true
                 val s = ctx.socketFactory.createSocket(raw, host, port, true) as SSLSocket
