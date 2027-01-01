@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Turns raw screenshots into README images: frame.py STILLS_DIR FILM.mkv PHONE_DIR"""
-import subprocess
+"""Turns raw screenshots into README images: frame.py STILLS_DIR KAVRO.gif PHONE_DIR"""
+import shutil
 import sys
 from pathlib import Path
 
@@ -52,6 +52,4 @@ for n in ("notch", "says"):
     panel(n, (330, 0, 870, 130))
 plate(["3-home", "5-trackpad", "7-bottom"], "dusk", 21, "phone.png")
 plate(["1-pair", "2-code", "4-clip"], "dawn", 8, "pairing.png")
-subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", film, "-vf",
-                "crop=800:640:200:0,fps=20,split[a][b];[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
-                OUT / "kavro.gif"], check=True)
+shutil.copy(film, OUT / "kavro.gif")

@@ -53,6 +53,8 @@ else
   for i in $(seq 0 8); do at $((480+i*25)) 143; sleep .025; done; xdotool click 1; sleep 1.9
   for i in $(seq 0 10); do at $((680+i*35)) $((143+i*45)); sleep .025; done; xdotool mousedown 1; sleep .09; xdotool mouseup 1
   wait $F
+  ffmpeg -loglevel error -y -i $OUT/film.mkv -vf "crop=800:640:200:0,fps=20,split[a][b];[a]palettegen=max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" $OUT/kavro.gif
+  ffmpeg -loglevel error -y -i $OUT/film.mkv -vf "fps=2,scale=300:-1,tile=6x4" -frames:v 1 $OUT/sheet.png
 fi
 EOF
 dbus-run-session -- bash ~/go.sh </dev/null; r=$?; kill %1 2>/dev/null; exit $r
