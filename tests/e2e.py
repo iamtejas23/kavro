@@ -2,9 +2,11 @@
 import os
 import queue
 import re
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -80,6 +82,33 @@ def check(name, fn):
         shot("fail-" + name.replace(" ", "-"))
 
 
+def greet():
+    """Answers "hi" to anyone who connects, to see whether the phone can reach this computer."""
+    s = socket.create_server(("", 48399))
+    while True:
+        c, _ = s.accept()
+        with c:
+            c.sendall(b"hi")
+
+
+def wifi_works():
+    return "Wifi is connected" in sh("cmd wifi status") and "hi" in sh("toybox nc -w 2 10.0.2.2 48399 </dev/null")
+
+
+def join_wifi():
+    """After a cold boot the emulator's Wi-Fi can stay idle, or connect and drop again: wait until it holds."""
+    steady = 0
+    for i in range(90):
+        steady = steady + 1 if wifi_works() else 0
+        if steady == 6:
+            return
+        if not steady and i % 30 == 5:
+            sh("svc wifi disable; sleep 1; svc wifi enable; sleep 3; cmd wifi connect-network AndroidWifi open")
+        time.sleep(1)
+    print(sh("cmd wifi status"))
+    sys.exit("the emulator never joined Wi-Fi, so nothing was tested")
+
+
 def pair():
     sh("am start -n app.kavro/.MainActivity")
     for _ in range(30):
@@ -88,6 +117,7 @@ def pair():
         time.sleep(1)
     time.sleep(1)
     shot("1-pair")
+    join_wifi()
     n.set_pairing(True)
     sh("input swipe 500 1900 500 700")
     time.sleep(1)
@@ -232,15 +262,15 @@ print(adb("install", "-r", sys.argv[1]).decode())
 for p in ("POST_NOTIFICATIONS", "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CONTACTS", "READ_MEDIA_IMAGES"):
     sh(f"pm grant app.kavro android.permission.{p}")
 sh("cmd notification allow_listener app.kavro/app.kavro.Notifications")
-for i in range(90):
-    if "Wifi is connected" in sh("cmd wifi status"):
-        break
-    if i % 30 == 0:  # the emulator's Wi-Fi sometimes stays idle after a cold boot
-        sh("svc wifi disable; sleep 1; svc wifi enable; sleep 3; cmd wifi connect-network AndroidWifi open")
-    time.sleep(1)
-else:
-    sys.exit("the emulator never joined Wi-Fi, so nothing was tested")
+threading.Thread(target=greet, daemon=True).start()
+join_wifi()
 check("pair by code", pair)
+if failed and not wifi_works():  # the emulator dropped its Wi-Fi, so that said nothing about Kavro
+    print("the emulator lost its Wi-Fi while pairing; trying once more", flush=True)
+    failed.clear()
+    sh("am force-stop app.kavro")
+    join_wifi()
+    check("pair by code", pair)
 if not failed:
     for name, fn in (("clipboard both ways", clip_from_phone), ("sms", sms), ("notifications", notifications), ("file to phone", file_to_phone),
                      ("photos", photos), ("trackpad", trackpad), ("disallow", disallow), ("reconnect", reconnect), ("media", media_and_scroll)):
