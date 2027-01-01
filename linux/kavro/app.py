@@ -213,6 +213,8 @@ class Panel(Gtk.ApplicationWindow):
         if isinstance(surface, GdkX11.X11Surface) and self.app.xdisplay:
             x, y, k = self.app.top_centre()
             self.app.xdisplay.place(surface.get_xid(), int((x - WIDTH / 2 - SIDE) * k), y * k)
+            # The shadow around the panel lets clicks through to whatever is behind it
+            self.app.xdisplay.clickable(surface.get_xid(), SIDE, 0, WIDTH, self.sheet.h + 12, k)
         self.sheet.base = NOTCH_H if self.app.notch.showing else 0
         self.sheet.open()
         if self.page in dict(self.TABS):
