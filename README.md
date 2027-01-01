@@ -79,15 +79,21 @@ You decide what the computer can see. Notifications, messages and photos each ha
 
 ## Install
 
-**Ubuntu**
+**Linux** (Ubuntu 24.04 or newer, Debian 13)
 
-Download [kavro.deb](https://github.com/iamtejas23/kavro/releases/latest/download/kavro.deb), then run this in the folder you saved it in:
+Paste this in a terminal. It installs the latest version, or updates the one you have:
+
+```bash
+wget -T9 -qO- https://iamtejas23.github.io/kavro/install.sh | bash
+```
+
+Or do it by hand. Download [kavro.deb](https://github.com/iamtejas23/kavro/releases/latest/download/kavro.deb), then run this in the folder you saved it in:
 
 ```bash
 sudo apt install ./kavro.deb
 ```
 
-If your firewall is on, let your home network reach Kavro. Change the address range if yours is different:
+If your firewall is on and you installed by hand, let your home network reach Kavro. Change the address range if yours is different:
 
 ```bash
 sudo ufw allow from 192.168.1.0/24 to any port 48321 proto tcp
@@ -95,13 +101,13 @@ sudo ufw allow from 192.168.1.0/24 to any port 48321 proto tcp
 
 **Android**
 
-Download [kavro.apk](https://github.com/iamtejas23/kavro/releases/latest/download/kavro.apk) and install it with a USB cable:
+Download [kavro.apk](https://github.com/iamtejas23/kavro/releases/latest/download/kavro.apk) on your phone, open it, and allow your browser to install apps. If Play Protect blocks it, install it with a USB cable:
 
 ```bash
 adb install kavro.apk
 ```
 
-Kavro asks for SMS and notification access, so Play Protect may block the APK when you open it on the phone itself. If a switch is greyed out as a *restricted setting*, open Kavro's App info, tap the three dots, then **Allow restricted settings**.
+Play Protect is careful with apps from outside the Play Store that ask for SMS and notification access. If a switch is greyed out as a *restricted setting*, open Kavro's App info, tap the three dots, then **Allow restricted settings**.
 
 ## Pair your phone
 

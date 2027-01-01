@@ -12,7 +12,36 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  # The page tells people to run install.sh, so it has to work on a clean system first.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ["ubuntu:24.04", "ubuntu:26.04", "debian:13"]
+    runs-on: ubuntu-latest
+    container: ${{ matrix.system }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update -qq && apt-get install -yqq wget ca-certificates xvfb dbus procps >/dev/null
+      - name: Put a dead server first in line
+        run: |
+          REAL=$(getent ahostsv4 release-assets.githubusercontent.com | awk '{print $1; exit}')
+          printf '192.0.2.1 release-assets.githubusercontent.com\n%s release-assets.githubusercontent.com\n' "$REAL" >> /etc/hosts
+          getent ahostsv4 release-assets.githubusercontent.com
+      - run: time bash < site/install.sh
+        shell: bash
+      - name: Open it
+        shell: bash
+        run: |
+          cat > try.sh <<'EOF'
+          kavro & sleep 6
+          kavro --version
+          pgrep -f /usr/bin/kavro
+          EOF
+          HOME=/root xvfb-run -a -s "-screen 0 1400x860x24" dbus-run-session -- bash -ex try.sh
   deploy:
+    needs: install
     runs-on: ubuntu-latest
     environment:
       name: github-pages

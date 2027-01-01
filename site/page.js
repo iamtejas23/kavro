@@ -177,3 +177,5 @@ if(/Android/.test(navigator.userAgent))$$('.buttons').forEach(b=>{const[linux,an
   $('#releases').replaceChildren(...all.map((r,i)=>make('div',{className:'release'},make('a',{href:r.url,className:'v'},make('b',{textContent:r.v}),make('small',{textContent:i?r.day:r.day+' · Latest'})),link(r,'kavro.deb','Linux'),link(r,'kavro.apk','Android'))),
     make('p',{},make('a',{className:'text',href:'https://github.com/iamtejas23/kavro/releases',textContent:'All releases on GitHub'})));
 })().catch(()=>{});
+
+$('#copy-line').onclick=async e=>{const code=$('.line-of-code code');try{await navigator.clipboard.writeText(code.textContent);e.target.textContent='Copied';top_.say('Copied the install line')}catch{getSelection().selectAllChildren(code);e.target.textContent='Press Ctrl+C'}setTimeout(()=>e.target.textContent='Copy',2600)};
