@@ -1,6 +1,7 @@
 """Desktop services over D-Bus: discovery, tray icon, notifications, media players, shortcut, autostart."""
 import os
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -32,7 +33,7 @@ class Discovery:
             call(self.bus, A, self.group, A + ".EntryGroup", "Commit")
             self.on = True
         except GLib.Error as e:
-            print("Kavro: network discovery unavailable, QR pairing still works:", e.message)
+            print("Kavro: network discovery unavailable, QR pairing still works:", e.message, file=sys.stderr)
 
 
 class Notifier:
@@ -263,7 +264,7 @@ def lock_screen():
         call(Gio.bus_get_sync(Gio.BusType.SYSTEM), "org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
              "org.freedesktop.login1.Session", "Lock")
     except GLib.Error as e:
-        print("Kavro: cannot lock:", e.message)
+        print("Kavro: cannot lock:", e.message, file=sys.stderr)
         if "AccessDenied" in e.message:
             return "To allow it, run: sudo snap connect kavro:login-session-control"
         return "The system refused the request"
