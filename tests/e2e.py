@@ -227,6 +227,7 @@ def media_and_scroll():
 
 n = net.Net(Config(), q.put)
 n.start()
+sh("settings put global hide_error_dialogs 1")  # a slow emulator's launcher must not cover the app
 print(adb("install", "-r", sys.argv[1]).decode())
 for p in ("POST_NOTIFICATIONS", "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CONTACTS", "READ_MEDIA_IMAGES"):
     sh(f"pm grant app.kavro android.permission.{p}")
