@@ -143,8 +143,13 @@ def file_to_phone():
     p.write_bytes(data)
     n.send_file(p)
     event("_sent")
-    time.sleep(2)
-    assert adb("exec-out", "cat", "/sdcard/Download/Kavro/holiday.bin") == data
+    got = b""
+    for _ in range(15):  # "sent" means it left the computer; the phone may still be saving it
+        got = adb("exec-out", "cat", "/sdcard/Download/Kavro/holiday.bin")
+        if got == data:
+            return
+        time.sleep(1)
+    raise AssertionError(f"phone has {len(got)} of {len(data)} bytes: {got[:80]!r}")
 
 
 def photos():
@@ -199,6 +204,12 @@ print(adb("install", "-r", sys.argv[1]).decode())
 for p in ("POST_NOTIFICATIONS", "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CONTACTS", "READ_MEDIA_IMAGES"):
     sh(f"pm grant app.kavro android.permission.{p}")
 sh("cmd notification allow_listener app.kavro/app.kavro.Notifications")
+sh("svc wifi enable")
+for _ in range(60):
+    if "Wifi is connected" in sh("cmd wifi status"):
+        break
+    time.sleep(1)
+print(sh("cmd wifi status").splitlines()[:3], flush=True)
 check("pair by code", pair)
 if not failed:
     for name, fn in (("clipboard both ways", clip_from_phone), ("sms", sms), ("notifications", notifications), ("file to phone", file_to_phone),
