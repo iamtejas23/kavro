@@ -23,12 +23,13 @@ jobs:
           kavro --version
           echo "copied on linux" | xclip -selection clipboard; sleep 1
           kavro; sleep 2; import -window root panel.png
+          kavro pair; sleep 2; import -window root pair.png
           grep -q "copied on linux" ~/.local/share/kavro/history.json
           EOF
           xvfb-run -s "-screen 0 1400x860x24" dbus-run-session -- bash -ex smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: linux, path: "dist/*.deb\npanel.png" }
+        with: { name: linux, path: "dist/*.deb\npanel.png\npair.png" }
 
   android:
     runs-on: ubuntu-24.04

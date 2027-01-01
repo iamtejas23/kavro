@@ -2,7 +2,7 @@
 import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GObject, Graphene, Gsk, Gtk  # noqa: E402
+from gi.repository import Adw, GObject, Graphene, Gsk, Gtk  # noqa: E402
 
 SIDE = 44      # room beside the body for the shoulders and the shadow
 BELOW = 84     # room under it for the stretch and the shadow
@@ -11,13 +11,7 @@ CORNER = 46
 BELLY = 9      # how far the resting bottom edge sags
 
 
-def rgba(text):
-    c = Gdk.RGBA()
-    c.parse(text)
-    return c
-
-
-INK, GREEN = rgba("#0c0d17"), rgba("#0cce6b")
+INK, GREEN = (12 / 255, 13 / 255, 23 / 255), (12 / 255, 206 / 255, 107 / 255)
 
 
 class Sheet(Gtk.Widget):
@@ -73,9 +67,11 @@ class Sheet(Gtk.Widget):
         b.move_to(x0 - s, 0)
         b.cubic_to(x0 - s * .4, 0, x0, s * .4, x0, s)
         b.line_to(x0, h - r)
-        b.cubic_to(x0, h - r * .35, x0 + r * .35, h, x0 + r, h)
-        b.cubic_to(x0 + self.w * .34, h + belly, x1 - self.w * .34, h + belly, x1 - r, h)
-        b.cubic_to(x1 - r * .35, h, x1, h - r * .35, x1, h - r)
+        # One curve per half, level where they meet, so corner and belly never show a seam.
+        # The faster it falls the more the weight gathers in the middle.
+        low, mid, lean = h + belly, (x0 + x1) / 2, r * .2 + max(0.0, belly - BELLY) * 4
+        b.cubic_to(x0, h + min(belly, BELLY), x0 + lean, low, mid, low)
+        b.cubic_to(x1 - lean, low, x1, h + min(belly, BELLY), x1, h - r)
         b.line_to(x1, s)
         b.cubic_to(x1, s * .4, x1 + s * .4, 0, x1 + s, 0)
         b.close()
@@ -91,12 +87,20 @@ class Sheet(Gtk.Widget):
         playing = self.fall.get_state() == Adw.AnimationState.PLAYING
         speed = self.fall.get_velocity() if playing else 0
         belly = max(-16.0, min(40.0, BELLY + speed * 5 + max(0.0, over) * 90)) * min(1.0, h / 160)
-        for grow in range(20, 0, -2):
-            snap.append_fill(self._outline(h + 7, belly, grow), Gsk.FillRule.WINDING, rgba(f"rgba(0,0,0,{.012 + (20 - grow) * .0016:.4f})"))
-        body = self._outline(h, belly)
-        snap.append_fill(body, Gsk.FillRule.WINDING, INK)
+        # Shadow and body share one Cairo layer, so each frame uploads a single image
+        cr = snap.append_cairo(Graphene.Rect().init(0, 0, self.w + 2 * SIDE, h + BELOW))
+        for grow in range(20, 0, -3):
+            self._outline(h + 7, belly, grow).to_cairo(cr)
+            cr.set_source_rgba(0, 0, 0, .018 + (20 - grow) * .0024)
+            cr.fill()
+        self._outline(h, belly).to_cairo(cr)
+        cr.set_source_rgb(*INK)
+        cr.fill_preserve()
         if self.dropping:
-            snap.append_stroke(body, Gsk.Stroke.new(3), GREEN)
+            cr.set_source_rgb(*GREEN)
+            cr.set_line_width(3)
+            cr.stroke()
+        cr.new_path()
         clip = Gsk.RoundedRect()
         flat, soft = Graphene.Size().init(0, 0), Graphene.Size().init(CORNER * .8, CORNER * .8)
         clip.init(Graphene.Rect().init(SIDE, 0, self.w, h), flat, flat, soft, soft)
