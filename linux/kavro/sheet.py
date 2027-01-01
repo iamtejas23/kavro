@@ -46,6 +46,11 @@ def outline(middle, width, h, shoulder, corner, belly, soft=0.0, grow=0.0):
     return b.to_path()
 
 
+def clear(snap, width, height):
+    """GTK skips a frame that holds nothing, which would leave old pixels on screen. An empty layer makes it draw."""
+    snap.append_cairo(Graphene.Rect().init(0, 0, width, height))
+
+
 def paint(snap, area, shape, shadow, edge=False):
     """Shadow and body share one Cairo layer, so each frame uploads a single image."""
     cr = snap.append_cairo(Graphene.Rect().init(0, 0, *area))
@@ -123,6 +128,7 @@ class Sheet(Gtk.Widget):
         # Past its resting point the body stretches less than it travelled, so the bounce feels elastic
         h = mix(self.base, self.h, p) if over < 0 else self.h * (1 + over * .55)
         if h < 1:
+            clear(snap, self.w + 2 * SIDE, self.h + BELOW)
             return
         width = mix(NOTCH_W, self.w, 1 - (1 - t) ** 2.2)
         speed = self.fall.get_velocity() if self.fall.get_state() == Adw.AnimationState.PLAYING else 0
@@ -186,6 +192,7 @@ class NotchBody(Gtk.Widget):
     def do_snapshot(self, snap):
         w, h = self.size
         if h < 1:
+            clear(snap, *NOTCH_WINDOW)
             return
         paint(snap, NOTCH_WINDOW, (NOTCH_WINDOW[0] / 2, w, h, 24, 28, 2, 1), 6, self.edge)
         snap.push_clip(Graphene.Rect().init((NOTCH_WINDOW[0] - w) / 2, 0, w, h))
