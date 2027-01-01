@@ -18,7 +18,7 @@ gsettings set org.gnome.desktop.notifications show-banners false
 gnome-shell --x11 >$SHOTS/shell.log 2>&1 &
 for i in $(seq 60); do xprop -root _NET_WORKAREA 2>/dev/null | grep -q "= 0, [1-9]" && break; sleep 1; done; sleep 4
 xdotool key Escape; sleep 1
-dark() { import -window root -crop 1x1+660+$((TOP+12)) -depth 8 txt:- | grep -qiE "#0C0D17"; }
+dark() { import -window root -crop 1x1+660+$((TOP+12)) -depth 8 txt:- | grep -qiE "#000000|gray\(0\)"; }
 fail=0; ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 shot() { import -window root "$SHOTS/$1.png"; }
 kavro --background >$SHOTS/kavro.log 2>&1 &

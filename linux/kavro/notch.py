@@ -98,7 +98,7 @@ class Notch(Gtk.Window):
     def _fit(self):
         grow = 10 if self.hover else 0
         if self.text.get_visible():
-            need = self.text.get_layout().get_pixel_size()[0] + 20 + 7 + 54 + 16 + 14
+            need = self.text.measure(Gtk.Orientation.HORIZONTAL, -1)[1] + 20 + 7 + 54 + 16 + 14
             self.body.resize(max(NOTCH_W, min(NOTCH_WINDOW[0] - 110, need)) + grow, NOTCH_H + 8)
         elif not self.near:
             self.body.resize(NOTCH_W - 50, 0)

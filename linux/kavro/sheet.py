@@ -10,7 +10,7 @@ BELLY = 9      # how far the resting bottom edge of the panel sags
 NOTCH_W, NOTCH_H = 196, 32
 NOTCH_WINDOW = (540, 76)
 
-INK, GREEN = (12 / 255, 13 / 255, 23 / 255), (12 / 255, 206 / 255, 107 / 255)
+INK, GREEN = (0, 0, 0), (12 / 255, 206 / 255, 107 / 255)
 
 
 def mix(a, b, t):
@@ -60,6 +60,16 @@ def paint(snap, area, shape, shadow, edge=False):
     if edge:
         cr.set_source_rgb(*GREEN)
         cr.set_line_width(3)
+        cr.stroke()
+    else:
+        # A faint rim keeps pure black readable over dark windows; none along the top, where it meets the bar
+        edge_path = cr.copy_path()
+        cr.new_path()
+        cr.rectangle(0, 1, *area)
+        cr.clip()
+        cr.append_path(edge_path)
+        cr.set_source_rgba(1, 1, 1, .13)
+        cr.set_line_width(1)
         cr.stroke()
     cr.new_path()
 
