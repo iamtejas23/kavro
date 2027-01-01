@@ -61,8 +61,8 @@ Maintainer: Kavro <kavro@localhost>
 Section: utils
 Priority: optional
 Installed-Size: $(du -sk "$ROOT/usr" | cut -f1)
-Depends: python3 (>= 3.10), python3-gi (>= 3.48), python3-gi-cairo, python3-cryptography, gir1.2-gtk-4.0 (>= 4.14), gir1.2-adw-1 (>= 1.2), libx11-6, libxtst6, libxext6, librsvg2-common, libfontconfig1, iproute2
-Recommends: avahi-daemon, adwaita-icon-theme, sound-theme-freedesktop, pulseaudio-utils, xdg-user-dirs
+Depends: python3 (>= 3.10), python3-gi (>= 3.48), python3-gi-cairo, python3-cryptography, gir1.2-gtk-4.0 (>= 4.14), gir1.2-adw-1 (>= 1.2), libx11-6, libxtst6, libxext6, adwaita-icon-theme, librsvg2-common, libfontconfig1, iproute2
+Recommends: avahi-daemon, sound-theme-freedesktop, pulseaudio-utils, xdg-user-dirs
 Description: Your phone on your Linux desktop
  Shares the clipboard, text messages, notifications, files, photos and media
  controls between an Android phone and this computer over the local network.
