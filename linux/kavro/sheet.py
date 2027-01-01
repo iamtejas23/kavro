@@ -185,7 +185,8 @@ class NotchBody(Gtk.Widget):
 
     def do_size_allocate(self, width, height, baseline):
         w, h = (max(1, round(n)) for n in self.size)
-        w, h = max(w, self.child.measure(Gtk.Orientation.HORIZONTAL, -1)[0]), max(h, self.child.measure(Gtk.Orientation.VERTICAL, w)[0])
+        w = max(w, self.child.measure(Gtk.Orientation.HORIZONTAL, -1)[0])
+        h = max(h, self.child.measure(Gtk.Orientation.VERTICAL, w)[0])
         lift = min(0, self.size[1] - NOTCH_H)
         self.child.allocate(w, h, -1, Gsk.Transform.new().translate(Graphene.Point().init((width - w) / 2, lift)))
 

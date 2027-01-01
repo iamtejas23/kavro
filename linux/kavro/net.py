@@ -1,5 +1,6 @@
 """Encrypted link to the phone. Runs an asyncio loop on its own thread; talks to the UI through on_event."""
 import asyncio
+import fcntl
 import hashlib
 import itertools
 import json
@@ -7,6 +8,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import ssl
 import struct
 import subprocess
@@ -51,13 +53,21 @@ def free_path(folder, name):
 
 def local_hosts():
     """IPv4 addresses on real interfaces; container and VM bridges are useless to a phone."""
-    try:
-        links = json.loads(subprocess.run(["ip", "-j", "-4", "addr"], capture_output=True, text=True, timeout=3).stdout)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return []
     skip = re.compile(r"^(lo|docker|br-|veth|virbr|lxc|lxd|tun|tap|zt|tailscale|cni|flannel|vmnet)")
-    return [a["local"] for l in links if not skip.match(l["ifname"]) and "UP" in l.get("flags", [])
-            for a in l.get("addr_info", []) if a.get("scope") == "global"]
+    found = []
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        def ask(request, name):
+            return fcntl.ioctl(s, request, struct.pack("256s", name.encode()[:15]))
+        for _, name in socket.if_nameindex():
+            if skip.match(name):
+                continue
+            try:
+                up = struct.unpack("H", ask(0x8913, name)[16:18])[0] & 1  # SIOCGIFFLAGS, IFF_UP
+                if up:
+                    found.append(socket.inet_ntoa(ask(0x8915, name)[20:24]))  # SIOCGIFADDR
+            except OSError:
+                pass  # no IPv4 address
+    return [a for a in found if not a.startswith("169.254.")]
 
 
 def pair_code(fp, ns, nc):

@@ -21,7 +21,7 @@ def call(bus, dest, path, iface, method, args=None, timeout=1500):
 class Discovery:
     """Announces _kavro._tcp through the Avahi daemon Ubuntu already runs."""
     def __init__(self, name, port, fp):
-        self.group = None
+        self.group, self.on = None, False
         try:
             self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
             A = "org.freedesktop.Avahi"
@@ -30,6 +30,7 @@ class Discovery:
             call(self.bus, A, self.group, A + ".EntryGroup", "AddService",
                  V("(iiussssqaay)", (-1, 0, 0, name, "_kavro._tcp", "", "", port, txt)))
             call(self.bus, A, self.group, A + ".EntryGroup", "Commit")
+            self.on = True
         except GLib.Error as e:
             print("Kavro: network discovery unavailable, QR pairing still works:", e.message)
 
@@ -255,8 +256,17 @@ class Autostart:
 
 
 def lock_screen():
-    """False if the system refused, which a snap is until the user connects login-session-control."""
-    return subprocess.run(["loginctl", "lock-session"], timeout=5).returncode == 0
+    """Returns None, or why it failed."""
+    if not SNAP_HOME:
+        return None if subprocess.run(["loginctl", "lock-session"], timeout=5).returncode == 0 else "The system refused the request"
+    try:
+        call(Gio.bus_get_sync(Gio.BusType.SYSTEM), "org.freedesktop.login1", "/org/freedesktop/login1/session/auto",
+             "org.freedesktop.login1.Session", "Lock")
+    except GLib.Error as e:
+        print("Kavro: cannot lock:", e.message)
+        if "AccessDenied" in e.message:
+            return "To allow it, run: sudo snap connect kavro:login-session-control"
+        return "The system refused the request"
 
 
 def ring():

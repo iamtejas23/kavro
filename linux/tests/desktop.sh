@@ -19,6 +19,7 @@ gsettings set org.gnome.desktop.background picture-options none
 gsettings set org.gnome.desktop.background primary-color '#dff7ea'
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 gsettings set org.gnome.desktop.notifications show-banners false
+[ -z "$KAVRO_SNAP" ] || gsettings set org.gnome.shell enabled-extensions "['ubuntu-appindicators@ubuntu.com']"
 gnome-shell --x11 >$SHOTS/shell.log 2>&1 &
 for i in $(seq 60); do xprop -root _NET_WORKAREA 2>/dev/null | grep -q "= 0, [1-9]" && break; sleep 1; done; sleep 4
 xdotool key Escape; sleep 1

@@ -570,8 +570,10 @@ class Panel(Gtk.ApplicationWindow):
         steps = box(label("Scan with your phone", "title"),
                     label("Open Kavro on your phone and point it at this code. Both need to be on the same Wi-Fi.", "muted",
                           wrap=True, lines=0, max_width_chars=26),
-                    label(f"No camera? Choose {self.app.config.name} from the list on your phone.", "muted", wrap=True,
-                          lines=0, max_width_chars=26, margin_top=10), v=True, gap=6, valign=Gtk.Align.CENTER)
+                    v=True, gap=6, valign=Gtk.Align.CENTER)
+        if self.app.discovery.on:  # otherwise the phone has no list to choose from
+            steps.append(label(f"No camera? Choose {self.app.config.name} from the list on your phone.", "muted", wrap=True,
+                               lines=0, max_width_chars=26, margin_top=10))
         self.pair_box.append(box(area, steps, gap=28))
 
     def show_code(self, code, name):
@@ -955,9 +957,9 @@ class App(Adw.Application):
             GLib.timeout_add(1 + s * 2500, lambda: show("alarm-clock-elapsed"))
 
     def on_lock(self, m):
-        if not desktop.lock_screen():
-            self.notifier.show("Could not lock this computer", "To allow it, run: sudo snap connect kavro:login-session-control"
-                               if desktop.SNAP_HOME else "The system refused the request")
+        why = desktop.lock_screen()
+        if why:
+            self.notifier.show("Could not lock this computer", why)
 
     def on_input(self, m):
         if not self.config["remote_input"]:
