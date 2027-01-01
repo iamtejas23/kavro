@@ -227,12 +227,14 @@ print(adb("install", "-r", sys.argv[1]).decode())
 for p in ("POST_NOTIFICATIONS", "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "READ_CONTACTS", "READ_MEDIA_IMAGES"):
     sh(f"pm grant app.kavro android.permission.{p}")
 sh("cmd notification allow_listener app.kavro/app.kavro.Notifications")
-sh("svc wifi enable")
-for _ in range(60):
+for i in range(90):
     if "Wifi is connected" in sh("cmd wifi status"):
         break
+    if i % 30 == 0:  # the emulator's Wi-Fi sometimes stays idle after a cold boot
+        sh("svc wifi disable; sleep 1; svc wifi enable; sleep 3; cmd wifi connect-network AndroidWifi open")
     time.sleep(1)
-print(sh("cmd wifi status").splitlines()[:3], flush=True)
+else:
+    sys.exit("the emulator never joined Wi-Fi, so nothing was tested")
 check("pair by code", pair)
 if not failed:
     for name, fn in (("clipboard both ways", clip_from_phone), ("sms", sms), ("notifications", notifications), ("file to phone", file_to_phone),
