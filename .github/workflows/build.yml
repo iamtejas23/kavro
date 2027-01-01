@@ -1,0 +1,64 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq python3-pil python3-cryptography xvfb xclip imagemagick desktop-file-utils
+      - run: python3 -W ignore -m unittest discover -s linux/tests
+        shell: bash
+      - run: linux/packaging/build-deb.sh
+      - name: Install it and open the panel
+        run: |
+          sudo apt-get install -yq ./dist/*.deb
+          desktop-file-validate /usr/share/applications/app.kavro.*.desktop
+          cat > smoke.sh <<'EOF'
+          kavro --background & sleep 5
+          kavro --version
+          echo "copied on linux" | xclip -selection clipboard; sleep 1
+          kavro; sleep 2; import -window root panel.png
+          grep -q "copied on linux" ~/.local/share/kavro/history.json
+          EOF
+          xvfb-run -s "-screen 0 1400x860x24" dbus-run-session -- bash -ex smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: linux, path: "dist/*.deb\npanel.png" }
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      # Unsigned on purpose: the release key never leaves the developer's computer.
+      - run: cd android && ./gradlew --no-daemon :app:assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: android-unsigned, path: android/app/build/outputs/apk/release/*.apk }
+      - name: Sign a copy with a throwaway key for the test phone
+        run: |
+          keytool -genkeypair -keystore test.jks -alias t -keyalg RSA -validity 30 -storepass throwaway -dname CN=Test
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk test.apk
+          $BT/apksigner sign --ks test.jks --ks-pass pass:throwaway test.apk
+      - run: sudo apt-get update -q && sudo apt-get install -yq python3-cryptography
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: /usr/bin/python3 tests/e2e.py test.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: e2e, path: shots }

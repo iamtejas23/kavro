@@ -1,0 +1,73 @@
+@define-color ink #0c0d17;
+@define-color raised #171925;
+@define-color line #262939;
+@define-color cream #fff9f1;
+@define-color muted #9fa2b8;
+@define-color green #0cce6b;
+@define-color teal #0fe0cf;
+@define-color pink #ff9e92;
+@define-color accent_bg_color #0cce6b;
+@define-color accent_fg_color #0c0d17;
+@define-color accent_color #0cce6b;
+
+window.kavro { background: none; color: @cream; font-family: "Figtree"; font-size: 14px; }
+.panel { background-color: @ink; border-radius: 0 0 28px 28px; margin: 0 28px 36px 28px;
+         box-shadow: 0 10px 28px alpha(black, .45); }
+.panel.drop { box-shadow: inset 0 0 0 2px @green, 0 10px 28px alpha(black, .45); }
+.muted { color: @muted; }
+.small { font-size: 12.5px; }
+.title { font-weight: 700; font-size: 16px; }
+.device { font-weight: 600; font-size: 14.5px; }
+.code { font-size: 46px; font-weight: 800; letter-spacing: 6px; color: @teal; }
+
+button.icon { background: none; box-shadow: none; border: none; outline-offset: -2px; min-width: 34px; min-height: 34px;
+              padding: 0; border-radius: 12px; color: @muted; transition: background 120ms, color 120ms; }
+button.icon:hover { background: @raised; color: @cream; }
+button.icon:checked { color: @green; background: alpha(@green, .12); }
+button.icon:disabled { opacity: .35; }
+button.pill { border-radius: 99px; padding: 8px 18px; font-weight: 600; background: @raised; color: @cream; box-shadow: none; }
+button.pill:hover { background: @line; }
+button.pill.go { background: @green; color: @ink; }
+button.pill.go:hover { background: #3be08a; }
+button.pill.tiny { padding: 2px 12px; min-height: 26px; font-size: 12.5px; }
+button.pill.danger { color: @pink; }
+
+entry.search { background: none; box-shadow: none; outline: none; border: none; font-size: 20px; padding: 0;
+               min-height: 40px; caret-color: @green; color: @cream; }
+entry.search > text > placeholder { color: @muted; opacity: 1; }
+entry.field { background: @raised; border: none; box-shadow: none; outline: none; border-radius: 18px; padding: 6px 16px;
+              min-height: 30px; caret-color: @green; color: @cream; }
+entry.field:focus-within { box-shadow: inset 0 0 0 1.5px alpha(@green, .7); }
+entry.field > text > placeholder { color: @muted; opacity: 1; }
+
+.tabs button { background: none; box-shadow: none; border: none; border-radius: 99px; padding: 5px 14px; min-height: 24px;
+               font-weight: 600; color: @muted; transition: background 140ms, color 140ms; }
+.tabs button:hover { color: @cream; }
+.tabs button:checked { background: @cream; color: @ink; }
+
+scrolledwindow, viewport, stack, list, flowbox { background: none; }
+list > row { border-radius: 16px; padding: 10px 14px; margin: 1px 0; transition: background 100ms; outline-offset: -2px; }
+list > row:hover, list > row:focus-within { background: @raised; }
+list > row:active { background: @line; }
+list.plain > row:hover { background: none; }
+.clip { font-size: 14.5px; }
+.pinned { color: @green; }
+.unread { background: @green; border-radius: 99px; min-width: 8px; min-height: 8px; }
+.thumb { border-radius: 12px; }
+flowboxchild { padding: 0; border-radius: 14px; outline-offset: -2px; }
+flowboxchild:hover { box-shadow: 0 0 0 2px @green; }
+
+.bubble { background: @raised; border-radius: 18px 18px 18px 6px; padding: 8px 14px; }
+.bubble.me { background: @green; color: @ink; border-radius: 18px 18px 6px 18px; }
+
+.media { background: @raised; border-radius: 20px; padding: 8px 8px 8px 16px; margin: 0 14px 14px 14px; }
+.qr { background: white; border-radius: 20px; padding: 14px; }
+.setting { padding: 12px 14px; }
+switch { background: @line; }
+switch:checked { background: @green; }
+progressbar > trough { min-height: 3px; background: none; border: none; }
+progressbar > trough > progress { min-height: 3px; background: @teal; border: none; border-radius: 9px; }
+toast { background: @cream; color: @ink; border-radius: 18px; font-weight: 600; }
+toast button { color: @ink; }
+scrollbar { background: none; border: none; }
+scrollbar slider { background: alpha(@muted, .35); }
